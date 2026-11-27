@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0a10" />
+    <meta name="description" content="A YouTube radio for lofi, jazz, rain and asmr. Pick a station once and stay focused." />
+    <title>lofi console</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="screen">
+        <div id="player"></div>
+        <!-- Visual-only layer over the video, used by some themes (scanlines etc.). -->
+        <div class="screen-fx" aria-hidden="true"></div>
+        <!-- Dimmer ("d" key): a black layer whose opacity is the dim level. -->
+        <div class="screen-dim" aria-hidden="true"></div>
+        <button id="splash" type="button">
+          <span class="splash-main">press any key to tune in</span>
+          <span class="splash-hint">hover over ? (bottom right) or hold the ? key for controls</span>
+        </button>
+      </section>
+      <footer id="console">
+        <!-- Controls list: floats over the bottom of the video (see .help-panel). -->
+        <div id="help" class="help-panel" role="tooltip"></div>
+        <!-- Substation drop-up, anchored above the current station by ui.ts. -->
+        <div id="subs" class="subs" role="menu"></div>
+        <div class="row">
+          <!-- ">" prompt, centred in the bar on the page's middle. -->
+          <div id="prompt" class="prompt-bar" aria-live="polite"></div>
+          <div id="strip" aria-live="polite"></div>
+          <button id="help-btn" type="button" aria-describedby="help" aria-label="Show controls">?</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
