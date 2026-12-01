@@ -225,6 +225,22 @@ html, body {
 /* "+ add" / "backup" at the bottom of the custom station's list. */
 .sub-item.action { opacity: 0.75; }
 .sub-item.action.on { opacity: 1; }
+/* Resting on an action opens it (ui.ts DWELL_MS): a thin bar fills up meanwhile. */
+.sub-item.action { position: relative; }
+.sub-item.action.on::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 1px;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: dwell 1.2s linear forwards;
+}
+@keyframes dwell {
+  from { transform: scaleX(0); }
+}
 .sub-item:not(.action) + .sub-item.action {
   margin-top: 4px;
   padding-top: 7px;

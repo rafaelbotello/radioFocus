@@ -62,6 +62,8 @@ type PromptMode = 'code' | 'add-kind' | 'add-video' | 'add-sub' | 'backup';
 
 /** Extra entries at the bottom of the custom station's drop-up. */
 const ACTIONS = ['+ add', 'backup'];
+/** Resting on an action (arrow keys or mouse) this long opens it. Keep in sync with styles.css. */
+const DWELL_MS = 1200;
 
 const STATUS_ICON: Record<PlayerStatus, string> = {
   idle: '·',
@@ -107,6 +109,7 @@ export class Console {
   /** A remove waiting for its second "x". */
   private pendingRemove: { id: string; run: () => void } | null = null;
   private removeTimer: ReturnType<typeof setTimeout> | undefined;
+  private dwellTimer: ReturnType<typeof setTimeout> | undefined;
   /** Result line shown in the prompt's spot for a moment after a code. */
   private note = '';
   private noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -192,6 +195,19 @@ export class Console {
     // Hovering the current station (or the menu itself) keeps the menu up.
     root.addEventListener('mouseover', (e) => {
       const el = e.target as HTMLElement;
+      // Hovering an action highlights it and opens it after a moment.
+      const action = el.closest<HTMLElement>('[data-action]');
+      const i = action ? Number(action.dataset.action) : null;
+      if (i !== null && i !== this.actionIndex) {
+        this.actionIndex = i;
+        this.startDwell();
+        this.rerender();
+      } else if (i === null && this.actionIndex !== null && el.closest('#subs')) {
+        // Moved onto a substation: back to the normal selection.
+        this.actionIndex = null;
+        this.startDwell();
+        this.rerender();
+      }
       const over = !!el.closest('#subs, .station.on.has-subs');
       if (over === this.menuHover) return;
       this.menuHover = over;
@@ -294,8 +310,19 @@ export class Console {
     this.menu.classList.remove('open');
     if (this.actionIndex !== null) {
       this.actionIndex = null;
+      this.startDwell();
       this.rerender();
     }
+  }
+
+  /** (Re)start the timer that opens the highlighted action; cancels it when none is. */
+  private startDwell(): void {
+    clearTimeout(this.dwellTimer);
+    const i = this.actionIndex;
+    if (i === null) return;
+    this.dwellTimer = setTimeout(() => {
+      if (this.actionIndex === i && this.menuOpen) this.runAction(i);
+    }, DWELL_MS);
   }
 
   /** ↑/↓ in the drop-up: past the last substation of the custom station, into its actions. */
@@ -306,9 +333,11 @@ export class Console {
     if (this.actionIndex !== null) {
       const next = this.actionIndex + delta;
       this.actionIndex = next < 0 ? null : Math.min(next, ACTIONS.length - 1);
+      this.startDwell();
       this.rerender();
     } else if (delta > 0 && s.editable && s.subIndex >= lastSub && this.menuOpen) {
       this.actionIndex = 0;
+      this.startDwell();
       this.rerender();
     } else {
       this.cmd.sub(delta);
@@ -318,6 +347,7 @@ export class Console {
 
   /** Enter / click on "+ add" (0) or "backup" (1). */
   private runAction(i: number): void {
+    clearTimeout(this.dwellTimer);
     this.actionIndex = null;
     this.hideMenu();
     this.openPrompt(i === 0 ? 'add-kind' : 'backup');
