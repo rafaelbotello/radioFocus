@@ -1,10 +1,14 @@
-# lofi console
+# Radio Focus
 
 A YouTube radio for focus. Pick a station once and it keeps playing: no browsing, no thumbnails, no recommendations, nothing to scroll.
 
 ```
 ○ ambience  ○ music  ◉ gaming › zelda  ○ anime  ○ lofi        ▶  vol 70  focus 18:42  mono  ?
 ```
+
+## Try it here!
+
+https://radiofocus.onrender.com/
 
 ## Run it
 
