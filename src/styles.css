@@ -222,6 +222,15 @@ html, body {
 }
 .sub-item:hover { color: var(--fg); background: rgba(255, 255, 255, 0.04); }
 .sub-item.on { color: var(--accent); }
+/* "+ add" / "backup" at the bottom of the custom station's list. */
+.sub-item.action { opacity: 0.75; }
+.sub-item.action.on { opacity: 1; }
+.sub-item:not(.action) + .sub-item.action {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 0 6px 6px;
+}
 
 .status { color: var(--accent); min-width: 1.5em; }
 .loop { color: var(--accent); margin-left: -6px; }
@@ -249,6 +258,8 @@ html, body {
   white-space: pre;
 }
 .prompt.note { animation: fade-in 0.2s ease-out; }
+.prompt .hint { color: var(--dim); }
+.prompt .key { color: var(--fg); }
 .caret { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
@@ -338,8 +349,106 @@ html, body {
   box-shadow: 0 0 24px rgba(65, 255, 124, 0.12);
 }
 :root[data-theme="terminal"] .sub-item:hover { background: rgba(65, 255, 124, 0.08); }
+:root[data-theme="terminal"] .sub-item:not(.action) + .sub-item.action {
+  border-top-color: rgba(65, 255, 124, 0.25);
+}
 :root[data-theme="terminal"] .station.on,
 :root[data-theme="terminal"] .station .sub { color: var(--accent); }
+
+/* ===== hidden theme: neon city =================================================== */
+:root[data-theme="neon"] {
+  --bg: #07060b;
+  --fg: #ecebe2;
+  --dim: #6d6a7c;
+  --accent: #fcee0a;
+  --focus: #00f0ff;
+  --break: #ff003c;
+  --neon-cyan: #00f0ff;
+  --neon-red: #ff003c;
+  --neon-cut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+:root[data-theme="neon"] body {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  background:
+    linear-gradient(to top, rgba(255, 0, 60, 0.06), transparent 30%),
+    var(--bg);
+}
+:root[data-theme="neon"] #console {
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+:root[data-theme="neon"] #splash {
+  background: var(--bg);
+  font-size: 1.2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+
+/* The screen: square, with two corners cut off. */
+:root[data-theme="neon"] .screen {
+  border-radius: 0;
+  clip-path: var(--neon-cut);
+}
+:root[data-theme="neon"] .screen iframe {
+  filter: saturate(1.35) contrast(1.08) brightness(0.95);
+}
+/* Yellow frame line, cyan/red fringes on the edges, faint scanlines. */
+:root[data-theme="neon"] .screen-fx {
+  display: block;
+  background:
+    linear-gradient(90deg, rgba(0, 240, 255, 0.12), transparent 7%, transparent 93%, rgba(255, 0, 60, 0.12)),
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 0 1px rgba(252, 238, 10, 0.55), inset 0 0 70px rgba(0, 240, 255, 0.08);
+}
+/* Now and then a short glitch: a bright slice jumps across the picture. */
+:root[data-theme="neon"] .screen-fx::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38%;
+  height: 5%;
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.35), rgba(255, 0, 60, 0.35));
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: neon-glitch 8s steps(1) infinite;
+}
+@keyframes neon-glitch {
+  0%, 90%, 100% { opacity: 0; }
+  91% { opacity: 1; top: 38%; transform: translateX(-3%); }
+  92% { opacity: 0.8; top: 61%; height: 2%; transform: translateX(4%); }
+  93% { opacity: 1; top: 22%; height: 7%; transform: translateX(-1%); }
+  94% { opacity: 0; }
+}
+
+:root[data-theme="neon"] .station.on {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.55);
+}
+:root[data-theme="neon"] .station .sub,
+:root[data-theme="neon"] .status,
+:root[data-theme="neon"] .loop { color: var(--accent); }
+:root[data-theme="neon"] .subs,
+:root[data-theme="neon"] .help-panel {
+  border-radius: 0;
+  border-color: rgba(252, 238, 10, 0.45);
+  background: rgba(7, 6, 11, 0.95);
+  clip-path: var(--neon-cut);
+}
+:root[data-theme="neon"] .station,
+:root[data-theme="neon"] .sub-item { text-transform: uppercase; }
+:root[data-theme="neon"] .sub-item { border-radius: 0; }
+:root[data-theme="neon"] .sub-item:hover { background: rgba(252, 238, 10, 0.08); }
+:root[data-theme="neon"] .sub-item:not(.action) + .sub-item.action {
+  border-top-color: rgba(252, 238, 10, 0.3);
+}
+:root[data-theme="neon"] .help-panel kbd { color: var(--accent); }
+:root[data-theme="neon"] .prompt-bar { border-left: 3px solid var(--neon-red); }
+:root[data-theme="neon"] .prompt { text-shadow: 0 0 8px rgba(252, 238, 10, 0.35); }
+:root[data-theme="neon"] .prompt.note { color: var(--neon-cyan); }
 
 @media (prefers-reduced-motion: reduce) {
   .screen-fx, .screen-fx::after, .caret { animation: none !important; }

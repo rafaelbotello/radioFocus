@@ -6,6 +6,8 @@ export interface Source {
   type: SourceType;
   /** YouTube video ID, or playlist ID when type is "playlist". */
   id: string;
+  /** Optional label (filled in for videos added to the custom station). */
+  title?: string;
 }
 
 export interface Substation {
@@ -21,15 +23,21 @@ export interface Station {
   sources: Source[];
   /** Optional sub-stations (e.g. gaming → zelda, pokemon). Empty for a plain station. */
   substations: Substation[];
+  /** The user's own station (saved in the browser): always has a list, even when empty. */
+  editable?: boolean;
 }
 
 const TYPES: SourceType[] = ['live', 'video', 'playlist'];
 
-function parseSources(list: unknown): Source[] {
+export function parseSources(list: unknown): Source[] {
   if (!Array.isArray(list)) return [];
-  return list.filter(
-    (src): src is Source => !!src && typeof src.id === 'string' && TYPES.includes(src.type),
-  );
+  return list
+    .filter((src): src is Source => !!src && typeof src.id === 'string' && TYPES.includes(src.type))
+    .map((src) => ({
+      type: src.type,
+      id: src.id,
+      ...(typeof src.title === 'string' ? { title: src.title } : {}),
+    }));
 }
 
 export function parseStations(data: unknown): Station[] {
@@ -112,13 +120,16 @@ export class Radio {
 
   /** Labels of the current station's substation list ("all" first), or [] for a plain station. */
   get subList(): string[] {
-    const subs = this.station.substations;
-    return subs.length > 0 ? ['all', ...subs.map((s) => s.name)] : [];
+    const st = this.station;
+    return st.substations.length > 0 || st.editable
+      ? ['all', ...st.substations.map((s) => s.name)]
+      : [];
   }
 
   /** Position in the current station's substation list (0 = all). */
   get subIndex(): number {
-    return this.subPos.get(this.station.id) ?? 0;
+    // Clamped, in case a substation was removed from under the saved position.
+    return Math.min(this.subPos.get(this.station.id) ?? 0, this.station.substations.length);
   }
 
   /** The playing substation, or null for "all" / a plain station. */
@@ -151,7 +162,7 @@ export class Radio {
 
   /** Id of the selected substation ("all" when shuffling), or null for a plain station. */
   get subId(): string | null {
-    if (this.station.substations.length === 0) return null;
+    if (this.station.substations.length === 0 && !this.station.editable) return null;
     return this.substation?.id ?? 'all';
   }
 

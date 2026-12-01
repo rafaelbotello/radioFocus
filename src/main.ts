@@ -5,6 +5,8 @@ import { Player, type PlayerStatus } from './player';
 import { chime, unlockAudio } from './chime';
 import { applyFont, nextFont } from './fonts';
 import { applyTheme, matchCode } from './themes';
+import { parseYouTube } from './core/youtube';
+import * as custom from './custom';
 import { Console, type ViewState } from './ui';
 
 // --- persisted settings (per browser; failures are harmless) ---------------
@@ -39,10 +41,13 @@ async function boot(): Promise<void> {
   let font = applyFont(store.get('font') ?? 'mono');
   applyTheme(store.get('theme'));
 
+  // The user's own station (saved in this browser) always sits last on the dial.
+  const mine = custom.loadCustom();
   let radio: Radio;
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}stations.json`, { cache: 'no-cache' });
-    radio = new Radio(parseStations(await res.json()));
+    const stations = parseStations(await res.json()).filter((s) => s.id !== custom.CUSTOM_ID);
+    radio = new Radio([...stations, mine]);
   } catch (err) {
     splash.textContent = `could not load stations.json: ${(err as Error).message}`;
     return;
@@ -131,6 +136,7 @@ async function boot(): Promise<void> {
   const view = (): ViewState => ({
     stations: radio.stations,
     stationIndex: radio.stationIndex,
+    editable: !!radio.station.editable,
     subList: radio.subList,
     subIndex: radio.subIndex,
     status,
@@ -149,6 +155,13 @@ async function boot(): Promise<void> {
     const next = radio.next();
     store.set('rotation', JSON.stringify(radio.exportRotation()));
     if (!next) {
+      if (radio.station.editable) {
+        // An empty custom station (or substation): silence, and a hint.
+        playingKey = null;
+        player.stop();
+        flash('empty · press a to add');
+        return;
+      }
       status = 'idle';
       flash('no signal on this station');
       return;
@@ -253,6 +266,30 @@ async function boot(): Promise<void> {
     render();
   };
 
+  // --- custom station -------------------------------------------------------------
+  const customIndex = radio.stations.indexOf(mine);
+
+  /** Change the custom station, keeping its selected substation (by id) and saving it. */
+  function editCustom<T>(change: () => T): T {
+    const at = radio.stationIndex;
+    radio.setStation(customIndex);
+    const subId = radio.subId;
+    const result = change();
+    radio.setSub(subId ?? 'all'); // a removed substation falls back to "all"
+    store.set(`sub.${mine.id}`, radio.subId ?? 'all');
+    radio.setStation(at);
+    custom.saveCustom(mine);
+    return result;
+  }
+
+  /** After the custom station changed: if what's playing no longer belongs here, move on. */
+  function settleCustom(): void {
+    if (radio.station !== mine) return;
+    const src = player.source;
+    if (playingKey === radio.key && src && radio.has(src)) return;
+    void ready?.then(resumeOrTune);
+  }
+
   const ui = new Console(strip, splash, {
     start: () => {
       unlockAudio();
@@ -328,6 +365,82 @@ async function boot(): Promise<void> {
     fullscreen: () => {
       if (document.fullscreenElement) void document.exitFullscreen();
       else void document.documentElement.requestFullscreen().catch(() => {});
+    },
+    addVideo: async (text) => {
+      const source = parseYouTube(text);
+      if (!source) return 'not a youtube link';
+      const info = await custom.lookup(source);
+      if (info.ok === false) return 'can’t be embedded';
+      if (info.title) source.title = info.title;
+      let where = '';
+      const added = editCustom(() => {
+        const sub = custom.targetSub(mine, radio.subId);
+        where = sub.name;
+        return custom.addVideo(sub, source);
+      });
+      if (!added) return `already in ${where}`;
+      // Nothing from this list playing yet (it was empty): start the new video.
+      if (radio.station === mine && playingKey !== radio.key) {
+        void ready?.then(() => {
+          playingKey = radio.key;
+          player.play(source);
+        });
+      }
+      render();
+      return info.title ? `added: ${info.title}` : `added to ${where}`;
+    },
+    addSub: (name) => {
+      if (!name.trim()) return null;
+      const sub = editCustom(() => custom.addSub(mine, name));
+      if (radio.station === mine) {
+        radio.setSub(sub.id);
+        store.set(`sub.${mine.id}`, sub.id);
+      }
+      render();
+      return sub.name;
+    },
+    currentLabel: () => {
+      const src = player.source;
+      if (radio.station !== mine || !src || !playingKey?.startsWith(`${mine.id}/`)) return null;
+      return src.title ?? src.id;
+    },
+    removeCurrent: () => {
+      const src = player.source;
+      if (!src) return;
+      editCustom(() => custom.removeVideo(mine, src.id));
+      settleCustom();
+      render();
+    },
+    removeSub: (pos) => {
+      const sub = mine.substations[pos - 1];
+      if (!sub) return;
+      editCustom(() => custom.removeSub(mine, sub.id));
+      settleCustom();
+      render();
+    },
+    exportCustom: () => {
+      if (!mine.substations.some((s) => s.sources.length > 0)) return 'nothing to export yet';
+      custom.exportCustom(mine);
+      return 'exported';
+    },
+    importCustom: async () => {
+      let data: unknown;
+      try {
+        data = await custom.pickFile();
+      } catch (err) {
+        return { ok: false, message: (err as Error).message };
+      }
+      if (data == null) return null; // cancelled
+      const added = editCustom(() => custom.mergeCustom(mine, data));
+      if (added === null) return { ok: false, message: 'not a custom station file' };
+      settleCustom();
+      render();
+      return { ok: true, message: `imported ${added} video${added === 1 ? '' : 's'}` };
+    },
+    gotoCustom: () => {
+      radio.setStation(customIndex);
+      store.set('station', mine.id);
+      render();
     },
   });
 

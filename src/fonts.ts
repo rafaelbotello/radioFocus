@@ -3,6 +3,9 @@
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/vt323/400.css';
 import '@fontsource/unifrakturmaguntia/400.css';
+// Used by a hidden theme (see styles.css).
+import '@fontsource/rajdhani/500.css';
+import '@fontsource/rajdhani/700.css';
 
 export interface FontChoice {
   id: string;

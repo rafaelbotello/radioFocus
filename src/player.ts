@@ -132,6 +132,14 @@ export class Player {
     }
   }
 
+  /** Stop and forget the current source (e.g. its station is now empty). */
+  stop(): void {
+    this.current = null;
+    this.pendingShuffle = false;
+    this.yt?.stopVideo();
+    this.events.onStatus('idle');
+  }
+
   /** Start the current video again from the beginning (for looping). */
   restart(): void {
     this.yt?.seekTo(0, true);

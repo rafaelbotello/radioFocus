@@ -8,6 +8,8 @@ import type { PlayerStatus } from './player';
 export interface ViewState {
   stations: Station[];
   stationIndex: number;
+  /** The current station is the user's custom one (add / remove / backup). */
+  editable: boolean;
   /** Current station's substation list ("all" first), empty for a plain station. */
   subList: string[];
   subIndex: number;
@@ -41,7 +43,25 @@ export interface Commands {
   fullscreen: () => void;
   /** A code typed after ">". Resolves to a message to show if it did something, else null. */
   code: (text: string) => Promise<string | null>;
+  // Custom station:
+  /** Add a pasted link / ID to the selected substation. Resolves to a message. */
+  addVideo: (text: string) => Promise<string>;
+  /** Create (and select) a substation. Returns its name, or null if the name was empty. */
+  addSub: (name: string) => string | null;
+  /** Title (or ID) of the custom video playing now, or null. */
+  currentLabel: () => string | null;
+  removeCurrent: () => void;
+  removeSub: (pos: number) => void;
+  exportCustom: () => string;
+  /** Pick a file and merge it in. Null if the picker was cancelled. */
+  importCustom: () => Promise<{ ok: boolean; message: string } | null>;
+  gotoCustom: () => void;
 }
+
+type PromptMode = 'code' | 'add-kind' | 'add-video' | 'add-sub' | 'backup';
+
+/** Extra entries at the bottom of the custom station's drop-up. */
+const ACTIONS = ['+ add', 'backup'];
 
 const STATUS_ICON: Record<PlayerStatus, string> = {
   idle: '·',
@@ -63,6 +83,7 @@ const CONTROLS: [key: string, action: string][] = [
   ['p', 'focus timer'],
   ['t', 'change font'],
   ['f', 'fullscreen'],
+  ['a x', 'add / remove (custom)'],
   ['hold ?', 'controls'],
   ['click ?', 'pin it · esc closes'],
 ];
@@ -79,8 +100,13 @@ export class Console {
   private menuHover = false;
   private menuTimer: ReturnType<typeof setTimeout> | undefined;
   private menuKey = '';
-  /** Text typed after ">" (null when the prompt is closed). */
-  private prompt: string | null = null;
+  /** The bottom-bar prompt: ">" codes and the custom station's add / backup steps. */
+  private prompt: { mode: PromptMode; text: string } | null = null;
+  /** Highlighted entry in the custom drop-up's actions (+ add, backup), or null. */
+  private actionIndex: number | null = null;
+  /** A remove waiting for its second "x". */
+  private pendingRemove: { id: string; run: () => void } | null = null;
+  private removeTimer: ReturnType<typeof setTimeout> | undefined;
   /** Result line shown in the prompt's spot for a moment after a code. */
   private note = '';
   private noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -105,6 +131,15 @@ export class Console {
     });
 
     window.addEventListener('keydown', (e) => this.onKey(e));
+    // Pasting a link (ctrl+v / right-click paste) into the add prompt.
+    window.addEventListener('paste', (e) => {
+      const p = this.prompt;
+      if (!p || (p.mode !== 'add-video' && p.mode !== 'add-sub')) return;
+      e.preventDefault();
+      const text = (e.clipboardData?.getData('text') ?? '').replace(/\s+/g, ' ').trim();
+      p.text = (p.text + text).slice(0, p.mode === 'add-video' ? 200 : 32);
+      this.rerender();
+    });
     // Holding ? shows the controls; letting go (of ? or Shift) hides them.
     window.addEventListener('keyup', (e) => {
       if (e.key === '?' || e.key === '/' || e.key === 'Shift') this.holdHelp(false);
@@ -128,8 +163,15 @@ export class Console {
 
     root.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
+      const action = el.closest<HTMLElement>('[data-action]');
+      if (action) {
+        this.begin();
+        this.runAction(Number(action.dataset.action));
+        return;
+      }
       const sub = el.closest<HTMLElement>('[data-sub]');
       if (sub) {
+        this.actionIndex = null;
         cmd.gotoSub(Number(sub.dataset.sub));
         this.begin();
         this.showMenu();
@@ -167,7 +209,7 @@ export class Console {
     const dial = s.stations
       .map((st, i) => {
         const on = i === s.stationIndex;
-        const subs = st.substations.length > 0;
+        const subs = st.substations.length > 0 || !!st.editable;
         const sub = on && subs ? ` <span class="sub">› ${escapeHtml(s.subList[s.subIndex])}</span>` : '';
         return (
           `<button class="station${on ? ' on' : ''}${subs ? ' has-subs' : ''}" data-station="${i}">` +
@@ -200,18 +242,32 @@ export class Console {
       return;
     }
     // Only rebuild when the list or selection changed (render runs several times a second).
-    const key = `${s.stationIndex}|${s.subIndex}|${s.subList.join(',')}`;
+    const actions = s.editable ? ACTIONS : [];
+    if (this.actionIndex !== null && !s.editable) this.actionIndex = null;
+    const key = `${s.stationIndex}|${s.subIndex}|${this.actionIndex}|${s.subList.join(',')}`;
     if (key !== this.menuKey) {
       this.menuKey = key;
-      this.menu.innerHTML = s.subList
-        .map(
-          (name, i) =>
-            `<button class="sub-item${i === s.subIndex ? ' on' : ''}" data-sub="${i}">` +
-            `${i === s.subIndex ? '▸' : ' '} ${escapeHtml(name)}</button>`,
-        )
-        .join('');
-      // Keep the selected entry visible when the list is taller than the space above.
-      this.menu.querySelector('.sub-item.on')?.scrollIntoView({ block: 'nearest' });
+      const onAction = this.actionIndex !== null;
+      this.menu.innerHTML =
+        s.subList
+          .map(
+            (name, i) =>
+              `<button class="sub-item${i === s.subIndex ? ' on' : ''}" data-sub="${i}">` +
+              `${i === s.subIndex && !onAction ? '▸' : ' '} ${escapeHtml(name)}</button>`,
+          )
+          .join('') +
+        actions
+          .map(
+            (name, i) =>
+              `<button class="sub-item action${i === this.actionIndex ? ' on' : ''}" data-action="${i}">` +
+              `${i === this.actionIndex ? '▸' : ' '} ${escapeHtml(name)}</button>`,
+          )
+          .join('');
+      // Keep the highlighted entry visible when the list is taller than the space above.
+      const marked = onAction
+        ? this.menu.querySelector('.sub-item.action.on')
+        : this.menu.querySelector('.sub-item.on');
+      marked?.scrollIntoView({ block: 'nearest' });
     }
     // Anchor the menu above the current station's name.
     const btn = this.strip.querySelector<HTMLElement>('.station.on');
@@ -236,6 +292,35 @@ export class Console {
     clearTimeout(this.menuTimer);
     this.menuOpen = false;
     this.menu.classList.remove('open');
+    if (this.actionIndex !== null) {
+      this.actionIndex = null;
+      this.rerender();
+    }
+  }
+
+  /** ↑/↓ in the drop-up: past the last substation of the custom station, into its actions. */
+  private moveMenu(delta: number): void {
+    const s = this.last;
+    if (!s) return;
+    const lastSub = s.subList.length - 1;
+    if (this.actionIndex !== null) {
+      const next = this.actionIndex + delta;
+      this.actionIndex = next < 0 ? null : Math.min(next, ACTIONS.length - 1);
+      this.rerender();
+    } else if (delta > 0 && s.editable && s.subIndex >= lastSub && this.menuOpen) {
+      this.actionIndex = 0;
+      this.rerender();
+    } else {
+      this.cmd.sub(delta);
+    }
+    this.showMenu();
+  }
+
+  /** Enter / click on "+ add" (0) or "backup" (1). */
+  private runAction(i: number): void {
+    this.actionIndex = null;
+    this.hideMenu();
+    this.openPrompt(i === 0 ? 'add-kind' : 'backup');
   }
 
   private scheduleHide(ms: number): void {
@@ -279,12 +364,32 @@ export class Console {
 
   /** The prompt / result line, centred just above the strip. */
   private renderPrompt(): void {
-    const html =
-      this.prompt !== null
-        ? `<span class="prompt">&gt; ${escapeHtml(this.prompt)}<span class="caret">_</span></span>`
-        : this.note
-          ? `<span class="prompt note">${escapeHtml(this.note)}</span>`
-          : '';
+    const p = this.prompt;
+    const caret = '<span class="caret">_</span>';
+    const input = (text: string, placeholder: string) =>
+      text
+        ? `&gt; ${escapeHtml(text.length > 40 ? '…' + text.slice(-39) : text)}${caret}`
+        : `&gt; <span class="hint">${placeholder}</span>${caret}`;
+    const choice = (label: string, options: string[]) =>
+      `${label}: ` +
+      options.map((o) => `<span class="key">[${o[0]}]</span>${escapeHtml(o.slice(1))}`).join('  ');
+    const body = !p
+      ? ''
+      : p.mode === 'code'
+        ? `&gt; ${escapeHtml(p.text)}${caret}`
+        : p.mode === 'add-kind'
+          ? choice('add', ['video', 'substation'])
+          : p.mode === 'backup'
+            ? choice('backup', ['export', 'import'])
+            : p.mode === 'add-video'
+              ? input(p.text, 'paste link')
+              : input(p.text, 'substation name');
+    const note = this.note.length > 56 ? this.note.slice(0, 55) + '…' : this.note;
+    const html = p
+      ? `<span class="prompt">${body}</span>`
+      : note
+        ? `<span class="prompt note">${escapeHtml(note)}</span>`
+        : '';
     if (this.promptEl.innerHTML !== html) this.promptEl.innerHTML = html;
     this.promptEl.classList.toggle('open', html !== '');
     if (html) this.placePrompt();
@@ -308,30 +413,124 @@ export class Console {
     this.promptEl.style.left = `${center}px`;
   }
 
-  private showNote(text: string): void {
+  private showNote(text: string, ms = 2200): void {
     this.note = text;
     clearTimeout(this.noteTimer);
     this.noteTimer = setTimeout(() => {
       this.note = '';
       this.rerender();
-    }, 2200);
+    }, ms);
+    this.rerender();
+  }
+
+  private openPrompt(mode: PromptMode): void {
+    this.prompt = { mode, text: '' };
     this.rerender();
   }
 
   private onPromptKey(e: KeyboardEvent): void {
+    const p = this.prompt!;
+    // Let ctrl/cmd shortcuts through, so ctrl+v pastes (see the paste listener).
+    if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    const text = this.prompt ?? '';
+    const key = e.key.toLowerCase();
     if (e.key === 'Escape') {
       this.prompt = null;
+    } else if (p.mode === 'add-kind') {
+      if (key === 'v') p.mode = 'add-video';
+      else if (key === 's') p.mode = 'add-sub';
+    } else if (p.mode === 'backup') {
+      if (key === 'e') {
+        this.prompt = null;
+        this.showNote(this.cmd.exportCustom());
+        return;
+      }
+      if (key === 'i') {
+        this.prompt = null;
+        void this.importFile();
+      }
     } else if (e.key === 'Backspace') {
-      this.prompt = text.slice(0, -1);
+      p.text = p.text.slice(0, -1);
     } else if (e.key === 'Enter') {
-      void this.submitCode(text);
+      this.prompt = null;
+      if (p.mode === 'code') void this.submitCode(p.text);
+      else if (p.mode === 'add-video') void this.submitVideo(p.text);
+      else this.submitSub(p.text);
       return;
-    } else if (e.key.length === 1 && /[\w\- ]/.test(e.key) && text.length < 24) {
-      this.prompt = text + e.key;
+    } else if (e.key.length === 1) {
+      const ok =
+        p.mode === 'code'
+          ? /[\w\- ]/.test(e.key) && p.text.length < 24
+          : p.text.length < (p.mode === 'add-video' ? 200 : 32);
+      if (ok) p.text += e.key;
     }
     this.rerender();
+  }
+
+  /** Enter on a pasted link: check it with YouTube, add it, say how it went. */
+  private async submitVideo(text: string): Promise<void> {
+    if (!text.trim()) {
+      this.rerender();
+      return;
+    }
+    this.showNote('checking…', 10_000);
+    this.showNote(await this.cmd.addVideo(text), 3000);
+  }
+
+  /** Enter on a substation name: create it, then ask for its first link straight away. */
+  private submitSub(text: string): void {
+    const name = this.cmd.addSub(text);
+    if (!name) {
+      this.rerender();
+      return;
+    }
+    this.showMenu();
+    this.openPrompt('add-video');
+  }
+
+  private async importFile(): Promise<{ ok: boolean; message: string } | null> {
+    const result = await this.cmd.importCustom();
+    if (result) this.showNote(result.message, 3000);
+    return result;
+  }
+
+  /** "x" on the custom station: a substation picked in the open drop-up, else the playing video. */
+  private remove(): void {
+    const s = this.last;
+    if (!s) return;
+    const short = (t: string) => (t.length > 28 ? t.slice(0, 27) + '…' : t);
+    let target: { id: string; label: string; run: () => void };
+    if (this.menuOpen && this.actionIndex === null && s.subIndex > 0) {
+      const pos = s.subIndex;
+      const name = s.subList[pos];
+      target = {
+        id: `sub:${name}`,
+        label: `remove substation "${short(name)}"? x again`,
+        run: () => this.cmd.removeSub(pos),
+      };
+      this.showMenu(); // keep the list up for the second x
+    } else {
+      const label = this.cmd.currentLabel();
+      if (!label) {
+        this.showNote('nothing to remove');
+        return;
+      }
+      target = {
+        id: `video:${label}`,
+        label: `remove "${short(label)}"? x again`,
+        run: () => this.cmd.removeCurrent(),
+      };
+    }
+    clearTimeout(this.removeTimer);
+    if (this.pendingRemove?.id === target.id) {
+      this.pendingRemove = null;
+      target.run();
+      this.showNote('removed');
+      return;
+    }
+    this.pendingRemove = target;
+    this.removeTimer = setTimeout(() => (this.pendingRemove = null), 3000);
+    this.showNote(target.label, 3000);
   }
 
   /** Enter pressed in the prompt: run the code (or say it was wrong) and close the prompt. */
@@ -357,9 +556,8 @@ export class Console {
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '>') {
-      this.prompt = '';
       e.preventDefault();
-      this.rerender();
+      this.openPrompt('code');
       return;
     }
     // The help keys work even before the radio has started.
@@ -374,6 +572,16 @@ export class Console {
       e.preventDefault();
       return;
     }
+    // On the splash, "i" imports a custom station and tunes straight to it.
+    if (!this.started && (e.key === 'i' || e.key === 'I')) {
+      e.preventDefault();
+      void this.importFile().then((result) => {
+        if (!result?.ok) return; // cancelled or a bad file: stay on the splash
+        this.cmd.gotoCustom();
+        this.begin();
+      });
+      return;
+    }
     // The first key press only tunes in (browsers need a gesture before audio).
     if (!this.started) {
       this.begin();
@@ -384,8 +592,21 @@ export class Console {
       switch (e.key) {
         case 'ArrowLeft': this.cmd.station(-1); this.syncMenuToStation(); return true;
         case 'ArrowRight': this.cmd.station(1); this.syncMenuToStation(); return true;
-        case 'ArrowUp': this.cmd.sub(-1); this.showMenu(); return true;
-        case 'ArrowDown': this.cmd.sub(1); this.showMenu(); return true;
+        case 'ArrowUp': this.moveMenu(-1); return true;
+        case 'ArrowDown': this.moveMenu(1); return true;
+        case 'Enter':
+          if (this.actionIndex === null) return false;
+          this.runAction(this.actionIndex);
+          return true;
+        case 'a':
+          if (!this.last?.editable) return false;
+          this.hideMenu();
+          this.openPrompt('add-kind');
+          return true;
+        case 'x':
+          if (!this.last?.editable) return false;
+          this.remove();
+          return true;
         case '-':
         case '_': this.cmd.volume(-5); return true;
         case '+':

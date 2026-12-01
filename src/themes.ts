@@ -23,6 +23,12 @@ export const THEMES: Theme[] = [
     off: 'LOGGED OUT',
     tuneTo: { station: 'gaming', sub: 'fallout', song: 'LxM7soNJC1A' },
   },
+  {
+    id: 'neon',
+    hash: '930a68a51a2db950f58fd3b0b5f1d76f56afaa16e12a418d71ca6c25f2390424',
+    on: 'JACKED IN',
+    off: 'JACKED OUT',
+  },
 ];
 
 async function sha256(text: string): Promise<string> {

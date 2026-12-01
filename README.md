@@ -36,6 +36,8 @@ Open the address Vite prints, then press any key (or click) to tune in. Browsers
 | p | start / stop the pomodoro (25 min focus, 5 min break) |
 | t | cycle fonts: mono → craft → gothic → crt |
 | f | fullscreen |
+| a | add a video or substation (on the custom station) |
+| x | remove the playing video, or the substation picked in the list; press x twice (custom only) |
 | hold ? | show the key list while held (or hover the ? in the bottom right) |
 | click ? | pin the key list open; esc closes it |
 
@@ -100,6 +102,25 @@ A station can hold substations instead of sources. Selecting it pops a list up o
 - An **all** entry is added at the top automatically. It shuffles across every substation.
 - A substation with no sources yet (`"sources": []`) is hidden until you add some, so you can stub out ones you'll fill later.
 - Every block except the last in a list needs a comma after its closing `}`.
+
+## Custom station
+
+The last station on the dial, **custom**, is your own. There's no account: it's saved in this browser and stays there across reloads.
+
+- **Add a video:** press **a** (or pick **+ add** at the bottom of custom's list), then **v**. Paste a YouTube link (watch, youtu.be, shorts, live or a `list=PL…` playlist) or just the video ID, and press Enter.
+  - The video goes into the substation you're on. On **all**, it goes into **general**.
+  - Videos that can't be embedded are turned away.
+- **Add a substation:** **a** then **s**. Type a name and press Enter, then paste its first link.
+- **Remove:** **x** removes the playing video. With the list open on a substation, **x** removes that substation instead. Press **x** again to confirm.
+- **Backup:** pick **backup** in the list. Then:
+  - **e** exports `radio-focus-custom.json`.
+  - **i** imports a file on another browser or device.
+  - Importing merges into what's there, so nothing is duplicated.
+
+  You can also press **i** on the start screen to import a file and tune straight in to it.
+- Clearing this site's data in your browser deletes the custom station, so export a backup first.
+
+The backup file uses the same format as a `stations.json` entry, so you can also edit it by hand.
 
 ## Fonts
 
