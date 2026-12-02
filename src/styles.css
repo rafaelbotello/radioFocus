@@ -309,6 +309,19 @@ html, body {
   pointer-events: none;
 }
 
+/* A theme's boot animation over the screen (main.ts adds and removes it). */
+.screen-intro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.screen-intro.gone { opacity: 0; }
+
 /* ===== hidden themes: phosphor terminals (green, and amber) ============== */
 /* Both share every rule below; each sets its own colours here. --glow is an
    "r, g, b" triple used for the glows, --tint the filter that colours the video. */

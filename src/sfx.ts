@@ -122,12 +122,23 @@ export function playSfx(event: SfxEvent, theme = currentTheme()): void {
   });
 }
 
+/** Download (and decode) the sounds for some events, so they can start on time. */
+export async function loadSfx(events: SfxEvent[], theme = currentTheme()): Promise<void> {
+  if (!theme) return;
+  await Promise.all(events.flatMap((event) => resolve(theme, event)).map(load));
+}
+
 /**
  * Play several events back to back (e.g. "on" then "start" when a theme's code is
- * entered). Resolves, once the sounds are loaded, to how long they take in ms
- * (0 if nothing plays), so the caller can wait for them to finish.
+ * entered), right away or heard from `startAt` (a performance.now() time).
+ * Resolves, once the sounds are loaded, to how long until they end in ms (0 if
+ * nothing plays), so the caller can wait for them to finish.
  */
-export async function playSfxSequence(events: SfxEvent[], theme = currentTheme()): Promise<number> {
+export async function playSfxSequence(
+  events: SfxEvent[],
+  theme = currentTheme(),
+  startAt?: number,
+): Promise<number> {
   if (muted || !theme) return 0;
   const urls: string[] = [];
   for (const event of events) {
@@ -143,7 +154,16 @@ export async function playSfxSequence(events: SfxEvent[], theme = currentTheme()
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return 0;
     void ac.resume();
   }
-  let at = ac.currentTime + 0.02;
+  // The audio clock vs. the page clock, as of the sound coming out of the speakers
+  // (so the output delay is accounted for). Falls back to "now" before it's known.
+  const stamp = ac.getOutputTimestamp?.();
+  const clock =
+    stamp?.contextTime !== undefined && stamp.performanceTime
+      ? { ctx: stamp.contextTime, perf: stamp.performanceTime }
+      : { ctx: ac.currentTime, perf: performance.now() };
+  const toCtx = (perf: number) => clock.ctx + (perf - clock.perf) / 1000;
+  const soonest = ac.currentTime + 0.02;
+  let at = startAt === undefined ? soonest : Math.max(soonest, toCtx(startAt));
   for (const buffer of buffers) {
     const src = ac.createBufferSource();
     const gain = ac.createGain();
@@ -154,7 +174,7 @@ export async function playSfxSequence(events: SfxEvent[], theme = currentTheme()
     at += buffer.duration;
   }
   last = { url: urls[urls.length - 1], event: events[events.length - 1], at: performance.now() };
-  return Math.round((at - ac.currentTime) * 1000);
+  return Math.max(0, Math.round(clock.perf + (at - clock.ctx) * 1000 - performance.now()));
 }
 
 /** Sound effects follow the radio's mute ("m"). */

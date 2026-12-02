@@ -4,9 +4,9 @@ import { Pomodoro, formatTime } from './core/pomodoro';
 import { Player, type PlayerStatus } from './player';
 import { chime, unlockAudio } from './chime';
 import { applyFont, nextFont } from './fonts';
-import { applyTheme, bootFlicker, matchCode } from './themes';
+import { applyTheme, bootFlicker, matchCode, THEMES, type Theme } from './themes';
 import { parseYouTube } from './core/youtube';
-import { hasSfx, playSfx, playSfxSequence, preloadSfx, setSfxMuted } from './sfx';
+import { hasSfx, loadSfx, playSfx, playSfxSequence, preloadSfx, setSfxMuted } from './sfx';
 import * as custom from './custom';
 import { Console, type ViewState } from './ui';
 
@@ -118,8 +118,61 @@ async function boot(): Promise<void> {
     clearTimeout(blankTimer);
     // Never stay black for long if the video doesn't start (offline, blocked).
     if (on) blankTimer = setTimeout(() => blankScreen(false), 12_000);
+    else hideIntro();
     document.querySelector('.screen')?.classList.toggle('blank', on);
   };
+
+  // A theme's boot animation (Theme.intro), drawn over the screen with its load-in
+  // sound and held on its last frame until the video plays (it leaves with the
+  // blank screen).
+  const introFiles = new Map<string, Promise<Blob | null>>();
+  let introImg: HTMLImageElement | null = null;
+  const loadIntro = (url: string) => {
+    let p = introFiles.get(url);
+    if (!p) {
+      p = fetch(url)
+        .then((res) => (res.ok ? res.blob() : null))
+        .catch(() => null);
+      introFiles.set(url, p);
+    }
+    return p;
+  };
+  // Fetch the saved theme's animation now, so tuning in doesn't wait for it.
+  const savedIntro = THEMES.find((t) => t.id === document.documentElement.dataset.theme)?.intro;
+  if (savedIntro) void loadIntro(savedIntro.src);
+  /**
+   * Show a theme's boot animation and play its load-in sound lined up with it.
+   * Resolves to how long until both are over (ms), or null if the animation
+   * couldn't be loaded (nothing was played).
+   */
+  async function playIntro(theme: Theme): Promise<number | null> {
+    const intro = theme.intro!;
+    const [blob] = await Promise.all([loadIntro(intro.src), loadSfx(['start'], theme.id)]);
+    if (!blob) return null;
+    const img = new Image();
+    img.className = 'screen-intro';
+    img.alt = '';
+    // A fresh object URL each time, so the animation starts from its first frame.
+    img.src = URL.createObjectURL(blob);
+    await img.decode().catch(() => {});
+    hideIntro();
+    introImg = img;
+    document.querySelector('.screen')?.append(img);
+    // The animation's clock starts with the frame that first paints it.
+    const shownAt = await new Promise<number>((done) => requestAnimationFrame(done));
+    const soundMs = await playSfxSequence(['start'], theme.id, shownAt + intro.soundAt * 1000);
+    return Math.max(soundMs, shownAt + intro.length * 1000 - performance.now());
+  }
+  function hideIntro(): void {
+    const img = introImg;
+    introImg = null;
+    if (!img) return;
+    img.classList.add('gone');
+    setTimeout(() => {
+      img.remove();
+      URL.revokeObjectURL(img.src);
+    }, 400);
+  }
 
   const player = new Player(screen, {
     onEnded: () => {
@@ -326,12 +379,24 @@ async function boot(): Promise<void> {
   const ui = new Console(strip, splash, {
     start: () => {
       unlockAudio();
+      // The radio waits for a theme's boot animation and its sound, if it has one.
+      let lead: Promise<unknown> = Promise.resolve();
       // (Not again if a theme's load-in sound just played for its code.)
       if (performance.now() > introUntil + 300) {
-        playSfx('start');
         bootFlicker();
+        const theme = THEMES.find((t) => t.id === document.documentElement.dataset.theme);
+        if (theme?.intro && !ready) {
+          blankScreen(true);
+          lead = playIntro(theme).then(async (ms) => {
+            if (ms === null) ms = await playSfxSequence(['start']);
+            await new Promise((done) => setTimeout(done, ms));
+          });
+        } else {
+          playSfx('start');
+        }
       }
-      ready ??= player.init(player.getVolume()).then(() => {
+      ready ??= Promise.all([player.init(player.getVolume()), lead]).then(() => {
+        if (blanked) unblankOnPlay = true; // the next "playing" is the first video
         if (pendingJump) jumpTo(pendingJump);
         else resumeOrTune();
         pendingJump = null;
@@ -394,16 +459,24 @@ async function boot(): Promise<void> {
       applyTheme(active ? null : theme.id);
       store.set('theme', active ? '' : theme.id);
       if (active) {
+        hideIntro();
         playSfx('off', theme.id);
         return { message: theme.off, waitMs: 0 };
       }
       bootFlicker();
-      // Turning on: the code sound, then the theme's load-in sound if it has one.
-      // The radio waits for them (paused meanwhile) so they're heard properly.
+      // Turning on: the code sound, then the theme's load-in sound if it has one
+      // (with its boot animation, if any). The radio waits for them (paused
+      // meanwhile) so they're heard properly.
       let waitMs = 0;
+      const wasPlaying = status === 'playing';
       if (hasSfx('start', theme.id)) {
-        waitMs = await playSfxSequence(['on', 'start'], theme.id);
-        if (waitMs > 0 && status === 'playing') player.pause();
+        if (wasPlaying) player.pause();
+        let intro: number | null = null;
+        if (theme.intro) {
+          playSfx('on', theme.id);
+          intro = await playIntro(theme);
+        }
+        waitMs = intro ?? (await playSfxSequence(['on', 'start'], theme.id));
         introUntil = performance.now() + waitMs;
       } else {
         playSfx('on', theme.id);
@@ -416,7 +489,7 @@ async function boot(): Promise<void> {
         blankScreen(true);
         if (ready) setTimeout(() => void ready!.then(() => jumpTo(target)), waitMs);
         else pendingJump = target;
-      } else if (waitMs > 0 && ready) {
+      } else if (wasPlaying && hasSfx('start', theme.id)) {
         setTimeout(() => player.togglePause(), waitMs); // resume what was playing
       }
       return { message: theme.on, waitMs };

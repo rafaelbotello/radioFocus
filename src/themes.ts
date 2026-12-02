@@ -4,6 +4,8 @@
 //   node -e "console.log(require('crypto').createHash('sha256').update('yourcode').digest('hex'))"
 // Then style it in styles.css under :root[data-theme="<id>"].
 
+import handheldIntro from './sfx/gba/intro.gif?url';
+
 export interface Theme {
   id: string;
   /** SHA-256 (hex) of the code, lowercase. */
@@ -15,6 +17,18 @@ export interface Theme {
   tuneTo?: { station: string; sub?: string; song?: string };
   /** Use another theme's sound folder (src/sfx/<id>) instead of its own. */
   sounds?: string;
+  /**
+   * Optional: an animation (a GIF that plays once) shown on the screen with the
+   * load-in ("start") sound, held on its last frame until the video plays. Needs
+   * tuneTo (it leaves when the theme's video starts).
+   */
+  intro?: {
+    src: string;
+    /** How long it plays, in seconds. */
+    length: number;
+    /** How far into it (seconds) the load-in sound starts, so their beats line up. */
+    soundAt: number;
+  };
 }
 
 export const THEMES: Theme[] = [
@@ -56,12 +70,14 @@ export const THEMES: Theme[] = [
     tuneTo: { station: 'ambience' },
   },
   {
-    // Backlit, clamshell-era handheld: colour screen, cobalt shell.
+    // Backlit, clamshell-era handheld with a boot logo.
     id: 'gba',
     hash: 'c26e57ce338c5af38f838e36fc6a398368b4dcd4fdc69993634345f602552a75',
     on: 'POWER ON',
     off: 'POWER OFF',
-    tuneTo: { station: 'gaming', sub: 'pokemon' },
+    tuneTo: { station: 'gaming', sub: 'pokemon', song: 'YMEblRM4pGc' },
+    // The sound's second hit lands on the logo's shine.
+    intro: { src: handheldIntro, length: 5.96, soundAt: 1.95 },
   },
 ];
 
