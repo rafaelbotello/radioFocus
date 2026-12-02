@@ -6,6 +6,10 @@ import '@fontsource/unifrakturmaguntia/400.css';
 // Used by a hidden theme (see styles.css).
 import '@fontsource/rajdhani/500.css';
 import '@fontsource/rajdhani/700.css';
+import '@fontsource/barlow-condensed/latin-600-italic.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
+import '@fontsource/pixelify-sans/latin-500.css';
+import '@fontsource/pixelify-sans/latin-700.css';
 
 export interface FontChoice {
   id: string;

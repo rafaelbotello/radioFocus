@@ -148,6 +148,50 @@ npm run preview
 
 Open the preview address in Chrome or Edge and use **Install** in the address bar. lofi console then opens in its own window with no tabs. The `dist/` folder can be hosted on any static host, such as GitHub Pages.
 
+## Terminal version
+
+`cli/` holds **radiofocus**, an audio-only version of the console for the terminal, written in Go. It plays through [mpv](https://mpv.io), which fetches YouTube streams with [yt-dlp](https://github.com/yt-dlp/yt-dlp). Both need to be on your PATH:
+
+```bash
+winget install shinchiro.mpv yt-dlp.yt-dlp   # Windows (or: scoop install mpv yt-dlp)
+brew install mpv yt-dlp            # macOS
+```
+
+The winget mpv package installs to `C:\Program Files\MPV Player` without adding it to PATH, so add that folder to your PATH yourself. Open a new terminal afterwards so it picks up the change.
+
+Then build it (Go 1.26+):
+
+```bash
+cd cli
+go build -o radiofocus .     # radiofocus.exe on Windows
+./radiofocus                 # or: go run .
+```
+
+| Key | Action |
+| --- | --- |
+| ← / → | change station |
+| ↑ / ↓ | change substation; on custom, past the last one into **+ add** and **backup** (Enter opens them) |
+| space | pause / resume |
+| n | next video |
+| − / + | volume (`=` works too) |
+| p | start / stop the pomodoro |
+| a | add a video or substation (custom station) |
+| x | remove the playing video, or the substation picked in the open list; press x twice |
+| ? | show / hide the key list (esc closes) |
+| q | quit |
+
+- `--focus` and `--break` set the timer in minutes, e.g. `radiofocus --focus 50 --break 10`.
+- The station list is `public/stations.json`, built into the binary. After editing it, run `go generate ./...` in `cli/` before building (a test fails if you forget).
+- Settings live in your config folder: `%AppData%\radiofocus` on Windows, `~/Library/Application Support/radiofocus` on macOS, `~/.config/radiofocus` on Linux.
+  - `custom.json` is the custom station, in the same format as the web backup, so files move freely between the two.
+  - `state.json` remembers your station, substations, volume and the shuffle rotation.
+  - Drop a `stations.json` there to use your own list instead of the built-in one.
+- Backup: **e** writes `radio-focus-custom.json` to the folder you ran it from; **i** asks for a file path to import.
+- Adding a video checks it with yt-dlp, so it takes a second or two. Unlike the web, videos that can't be embedded still play here.
+- A video that won't open, or stays tuning for 20 seconds, is skipped.
+- Quitting, or even killing radiofocus, also stops mpv. On Windows a job object takes care of this, because some mpv builds start a second process to do the playing.
+- `go test ./...` runs the offline tests. To also run the live ones against mpv, yt-dlp and YouTube, which drive the console key by key, set `RADIOFOCUS_LIVE=1` first.
+
 ## Layout
 
 - `src/core/`: station queue and pomodoro logic, with no browser code (reusable by a future CLI).
@@ -156,3 +200,4 @@ Open the preview address in Chrome or Edge and use **Install** in the address ba
 - `src/chime.ts`: the WebAudio chime.
 - `src/fonts.ts`: the font switcher.
 - `docs/flow.md`: diagrams.
+- `cli/`: the Go terminal version (`internal/core` is a port of `src/core` and `src/custom.ts`).

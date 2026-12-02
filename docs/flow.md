@@ -65,6 +65,16 @@ flowchart LR
     PO -->|time left| UI
     FO -->|--font CSS var| UI
     PL --> YT[(YouTube embed<br/>Premium login applies)]
+
+    subgraph cli["cli/ (Go terminal version)"]
+        GC[internal/core<br/>port of src/core + custom]
+        TUI[internal/tui<br/>strip + keys]
+        MPV[internal/player<br/>mpv IPC + chime]
+    end
+    JSON -->|go:embed copy| GC
+    TUI --> GC
+    TUI --> MPV
+    MPV --> YTDLP[(mpv + yt-dlp)]
     LS[(localStorage)] <--> FO
     LS <--> UI
 ```

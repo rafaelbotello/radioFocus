@@ -4,6 +4,7 @@
 import type { Station } from './core/stations';
 import type { Phase } from './core/pomodoro';
 import type { PlayerStatus } from './player';
+import { playSfx } from './sfx';
 
 export interface ViewState {
   stations: Station[];
@@ -42,7 +43,7 @@ export interface Commands {
   font: () => void;
   fullscreen: () => void;
   /** A code typed after ">". Resolves to a message to show if it did something, else null. */
-  code: (text: string) => Promise<string | null>;
+  code: (text: string) => Promise<{ message: string; waitMs: number } | null>;
   // Custom station:
   /** Add a pasted link / ID to the selected substation. Resolves to a message. */
   addVideo: (text: string) => Promise<string>;
@@ -110,6 +111,8 @@ export class Console {
   private pendingRemove: { id: string; run: () => void } | null = null;
   private removeTimer: ReturnType<typeof setTimeout> | undefined;
   private dwellTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Station / list entry under the mouse (for the hover sound). */
+  private hovered: HTMLElement | null = null;
   /** Result line shown in the prompt's spot for a moment after a code. */
   private note = '';
   private noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -173,6 +176,7 @@ export class Console {
         return;
       }
       const sub = el.closest<HTMLElement>('[data-sub]');
+      if (sub || el.closest('[data-station]')) playSfx('select');
       if (sub) {
         this.actionIndex = null;
         cmd.gotoSub(Number(sub.dataset.sub));
@@ -195,6 +199,10 @@ export class Console {
     // Hovering the current station (or the menu itself) keeps the menu up.
     root.addEventListener('mouseover', (e) => {
       const el = e.target as HTMLElement;
+      // The cursor sound on hovering a new station or list entry.
+      const item = el.closest<HTMLElement>('.station, .sub-item');
+      if (item && item !== this.hovered) playSfx('move');
+      this.hovered = item;
       // Hovering an action highlights it and opens it after a moment.
       const action = el.closest<HTMLElement>('[data-action]');
       const i = action ? Number(action.dataset.action) : null;
@@ -269,14 +277,14 @@ export class Console {
           .map(
             (name, i) =>
               `<button class="sub-item${i === s.subIndex ? ' on' : ''}" data-sub="${i}">` +
-              `${i === s.subIndex && !onAction ? '▸' : ' '} ${escapeHtml(name)}</button>`,
+              `<span class="mark">${i === s.subIndex && !onAction ? '▸' : ''}</span> ${escapeHtml(name)}</button>`,
           )
           .join('') +
         actions
           .map(
             (name, i) =>
               `<button class="sub-item action${i === this.actionIndex ? ' on' : ''}" data-action="${i}">` +
-              `${i === this.actionIndex ? '▸' : ' '} ${escapeHtml(name)}</button>`,
+              `<span class="mark">${i === this.actionIndex ? '▸' : ''}</span> ${escapeHtml(name)}</button>`,
           )
           .join('');
       // Keep the highlighted entry visible when the list is taller than the space above.
@@ -329,6 +337,7 @@ export class Console {
   private moveMenu(delta: number): void {
     const s = this.last;
     if (!s) return;
+    if (s.subList.length > 0) playSfx('move');
     const lastSub = s.subList.length - 1;
     if (this.actionIndex !== null) {
       const next = this.actionIndex + delta;
@@ -348,6 +357,7 @@ export class Console {
   /** Enter / click on "+ add" (0) or "backup" (1). */
   private runAction(i: number): void {
     clearTimeout(this.dwellTimer);
+    playSfx('select');
     this.actionIndex = null;
     this.hideMenu();
     this.openPrompt(i === 0 ? 'add-kind' : 'backup');
@@ -466,33 +476,44 @@ export class Console {
     const key = e.key.toLowerCase();
     if (e.key === 'Escape') {
       this.prompt = null;
+      playSfx('back');
     } else if (p.mode === 'add-kind') {
-      if (key === 'v') p.mode = 'add-video';
-      else if (key === 's') p.mode = 'add-sub';
+      if (key === 'v' || key === 's') {
+        p.mode = key === 'v' ? 'add-video' : 'add-sub';
+        playSfx('select');
+      }
     } else if (p.mode === 'backup') {
       if (key === 'e') {
         this.prompt = null;
+        playSfx('select');
         this.showNote(this.cmd.exportCustom());
         return;
       }
       if (key === 'i') {
         this.prompt = null;
+        playSfx('select');
         void this.importFile();
       }
     } else if (e.key === 'Backspace') {
       p.text = p.text.slice(0, -1);
+      playSfx('type');
     } else if (e.key === 'Enter') {
       this.prompt = null;
+      // A code's sound (theme on / off, or denied) is played once its result is known.
       if (p.mode === 'code') void this.submitCode(p.text);
       else if (p.mode === 'add-video') void this.submitVideo(p.text);
       else this.submitSub(p.text);
+      if (p.mode !== 'code') playSfx('select');
       return;
     } else if (e.key.length === 1) {
       const ok =
         p.mode === 'code'
           ? /[\w\- ]/.test(e.key) && p.text.length < 24
           : p.text.length < (p.mode === 'add-video' ? 200 : 32);
-      if (ok) p.text += e.key;
+      if (ok) {
+        p.text += e.key;
+        playSfx('type');
+      }
     }
     this.rerender();
   }
@@ -572,9 +593,12 @@ export class Console {
     }
     const result = await this.cmd.code(text);
     if (result) {
-      this.showNote(result);
-      this.begin(); // a code typed before tuning in also starts the radio
+      this.showNote(result.message, Math.max(2200, result.waitMs + 600));
+      // A code typed before tuning in also starts the radio, once the theme's
+      // load-in sound has finished.
+      setTimeout(() => this.begin(), result.waitMs);
     } else {
+      playSfx('back');
       this.showNote('ENTRY DENIED');
     }
   }
@@ -597,6 +621,7 @@ export class Console {
       return;
     }
     if (e.key === 'Escape') {
+      if (this.menuOpen || this.root.classList.contains('help-open')) playSfx('back');
       this.toggleHelp(false);
       this.hideMenu();
       e.preventDefault();
@@ -620,8 +645,8 @@ export class Console {
     }
     const handled = (() => {
       switch (e.key) {
-        case 'ArrowLeft': this.cmd.station(-1); this.syncMenuToStation(); return true;
-        case 'ArrowRight': this.cmd.station(1); this.syncMenuToStation(); return true;
+        case 'ArrowLeft': playSfx('move'); this.cmd.station(-1); this.syncMenuToStation(); return true;
+        case 'ArrowRight': playSfx('move'); this.cmd.station(1); this.syncMenuToStation(); return true;
         case 'ArrowUp': this.moveMenu(-1); return true;
         case 'ArrowDown': this.moveMenu(1); return true;
         case 'Enter':

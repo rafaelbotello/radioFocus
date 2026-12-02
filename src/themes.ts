@@ -13,6 +13,8 @@ export interface Theme {
   off: string;
   /** Optional: where the radio goes when the theme turns on (and which video to start on). */
   tuneTo?: { station: string; sub?: string; song?: string };
+  /** Use another theme's sound folder (src/sfx/<id>) instead of its own. */
+  sounds?: string;
 }
 
 export const THEMES: Theme[] = [
@@ -24,10 +26,42 @@ export const THEMES: Theme[] = [
     tuneTo: { station: 'gaming', sub: 'fallout', song: 'LxM7soNJC1A' },
   },
   {
+    // The amber version of the terminal: same sounds and behaviour.
+    id: 'amber',
+    hash: '65ea0d9bd9dec84aac1265a5309897444116b12fd92b914d6e3a82beab17aae0',
+    on: 'ACCESS GRANTED',
+    off: 'LOGGED OUT',
+    tuneTo: { station: 'gaming', sub: 'fallout', song: 'wSq08OoVoSY' },
+    sounds: 'terminal',
+  },
+  {
     id: 'neon',
     hash: '930a68a51a2db950f58fd3b0b5f1d76f56afaa16e12a418d71ca6c25f2390424',
     on: 'JACKED IN',
     off: 'JACKED OUT',
+  },
+  {
+    id: 'gold',
+    hash: 'c340e4845bc4f9cf9f28d6bcd2e31e689fa783f0bbe83e88b0572d1be42f61d8',
+    on: 'CHANNEL FOUND',
+    off: 'CHANNEL LOST',
+    tuneTo: { station: 'gaming', sub: 'persona' },
+  },
+  {
+    // Old videotape: fog, grain, a tracking band and a camcorder readout.
+    id: 'tape',
+    hash: '89f1921a62c69be83f8c575f4a3f5d541d1cf4c4e34978071a3847f3850ac1a3',
+    on: 'PLAY ▶',
+    off: '■ STOP',
+    tuneTo: { station: 'ambience' },
+  },
+  {
+    // Backlit, clamshell-era handheld: colour screen, cobalt shell.
+    id: 'gba',
+    hash: 'c26e57ce338c5af38f838e36fc6a398368b4dcd4fdc69993634345f602552a75',
+    on: 'POWER ON',
+    off: 'POWER OFF',
+    tuneTo: { station: 'gaming', sub: 'pokemon' },
   },
 ];
 
@@ -42,6 +76,18 @@ export async function matchCode(code: string): Promise<Theme | null> {
   if (!code || !crypto?.subtle) return null;
   const hash = await sha256(code.trim().toLowerCase());
   return THEMES.find((t) => t.hash === hash) ?? null;
+}
+
+/**
+ * The "switching on" flicker: adds .booting to <html> for a moment. Only themes
+ * that style :root.booting (the terminals) show anything.
+ */
+export function bootFlicker(): void {
+  const root = document.documentElement;
+  root.classList.remove('booting');
+  void root.offsetWidth; // restart the animation if it's already running
+  root.classList.add('booting');
+  setTimeout(() => root.classList.remove('booting'), 1500);
 }
 
 /** Apply a theme by id, or the default look for null. */

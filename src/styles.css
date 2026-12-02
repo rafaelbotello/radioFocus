@@ -58,7 +58,9 @@ html, body {
 
 /* The video ignores clicks so YouTube's pause screen ("More videos", links out)
    never shows up. Clicking the screen toggles pause through our own controls. */
-.screen iframe { pointer-events: none; }
+.screen iframe { pointer-events: none; transition: opacity 0.35s ease; }
+/* While a theme tunes in: black instead of the old frame or the new thumbnail. */
+.screen.blank iframe { opacity: 0; transition: none; }
 .screen { cursor: pointer; }
 
 /* Shown only before anything plays; hidden as soon as the radio starts. */
@@ -221,6 +223,8 @@ html, body {
   cursor: pointer;
 }
 .sub-item:hover { color: var(--fg); background: rgba(255, 255, 255, 0.04); }
+/* Selection arrow slot: one character wide whether or not it shows. */
+.sub-item .mark { display: inline-block; width: 1ch; }
 .sub-item.on { color: var(--accent); }
 /* "+ add" / "backup" at the bottom of the custom station's list. */
 .sub-item.action { opacity: 0.75; }
@@ -297,7 +301,17 @@ html, body {
   pointer-events: none;
 }
 
-/* ===== hidden theme: green phosphor terminal ===================================== */
+/* On-screen readout over the video; off unless a theme shows it. */
+.screen-osd {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+/* ===== hidden themes: phosphor terminals (green, and amber) ============== */
+/* Both share every rule below; each sets its own colours here. --glow is an
+   "r, g, b" triple used for the glows, --tint the filter that colours the video. */
 :root[data-theme="terminal"] {
   --bg: #030904;
   --fg: #41ff7c;
@@ -305,45 +319,67 @@ html, body {
   --accent: #8dffb1;
   --focus: #41ff7c;
   --break: #c3ffd6;
+  --glow: 65, 255, 124;
+  --band: 141, 255, 177;
+  --glass: #061a0b;
+  --deep: #020703;
+  --panel: rgba(2, 10, 4, 0.94);
+  --shade: rgba(0, 10, 3, 0.75);
+  --tint: grayscale(1) sepia(1) hue-rotate(72deg) saturate(3.2) brightness(0.82) contrast(1.2);
 }
-:root[data-theme="terminal"] body {
+:root[data-theme="amber"] {
+  --bg: #0a0602;
+  --fg: #ffb642;
+  --dim: #a3641d;
+  --accent: #ffd38a;
+  --focus: #ffb642;
+  --break: #ffe2b0;
+  --glow: 255, 170, 50;
+  --band: 255, 211, 138;
+  --glass: #1c1004;
+  --deep: #070401;
+  --panel: rgba(12, 7, 2, 0.94);
+  --shade: rgba(12, 6, 0, 0.75);
+  --tint: grayscale(1) sepia(1) hue-rotate(-12deg) saturate(3) brightness(0.85) contrast(1.15);
+}
+:root:is([data-theme="terminal"], [data-theme="amber"]) body {
   font-family: 'VT323', monospace;
-  text-shadow: 0 0 4px rgba(65, 255, 124, 0.55), 0 0 12px rgba(65, 255, 124, 0.18);
-  background: radial-gradient(ellipse at center, #061a0b 0%, var(--bg) 75%);
+  text-shadow: 0 0 4px rgba(var(--glow), 0.55), 0 0 12px rgba(var(--glow), 0.18);
+  background: radial-gradient(ellipse at center, var(--glass) 0%, var(--bg) 75%);
 }
-:root[data-theme="terminal"] #console { font-size: 1.3rem; }
-:root[data-theme="terminal"] #splash { font-size: 1.5rem; background: #020703; }
-:root[data-theme="terminal"] .splash-main { text-transform: uppercase; }
+:root:is([data-theme="terminal"], [data-theme="amber"]) #console { font-size: 1.3rem; }
+:root:is([data-theme="terminal"], [data-theme="amber"]) #splash { font-size: 1.5rem; background: var(--deep); }
+:root:is([data-theme="terminal"], [data-theme="amber"]) .splash-main { text-transform: uppercase; }
 
-/* The monitor: rounder corners, green glow around the glass. */
-:root[data-theme="terminal"] .screen {
+/* The monitor: rounder corners, a glow around the glass. */
+:root:is([data-theme="terminal"], [data-theme="amber"]) .screen {
   border-radius: 26px;
   box-shadow:
-    0 0 0 2px rgba(65, 255, 124, 0.18),
-    0 0 40px rgba(65, 255, 124, 0.12),
+    0 0 0 2px rgba(var(--glow), 0.18),
+    0 0 40px rgba(var(--glow), 0.12),
     0 0 90px 30px rgba(0, 0, 0, 0.9);
 }
-/* Tint the video itself green and monochrome. */
-:root[data-theme="terminal"] .screen iframe {
-  filter: grayscale(1) sepia(1) hue-rotate(72deg) saturate(3.2) brightness(0.82) contrast(1.2);
+/* Tint the video itself, monochrome. */
+:root:is([data-theme="terminal"], [data-theme="amber"]) .screen iframe {
+  filter: var(--tint);
 }
 /* Scanlines + vignette + inner glow, with a slow flicker. */
-:root[data-theme="terminal"] .screen-fx {
+:root:is([data-theme="terminal"], [data-theme="amber"]) .screen-fx {
   display: block;
   background:
     repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.32) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 10, 3, 0.75) 100%);
-  box-shadow: inset 0 0 80px rgba(65, 255, 124, 0.14);
+    radial-gradient(ellipse at center, transparent 55%, var(--shade) 100%);
+  box-shadow: inset 0 0 80px rgba(var(--glow), 0.14);
   animation: crt-flicker 6s infinite;
 }
 /* A faint bright band rolling down the screen. */
-:root[data-theme="terminal"] .screen-fx::after {
+:root:is([data-theme="terminal"], [data-theme="amber"]) .screen-fx::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   height: 18%;
-  background: linear-gradient(to bottom, transparent, rgba(141, 255, 177, 0.06), transparent);
+  background: linear-gradient(to bottom, transparent, rgba(var(--band), 0.06), transparent);
   animation: crt-roll 9s linear infinite;
 }
 @keyframes crt-roll {
@@ -358,18 +394,46 @@ html, body {
   82% { opacity: 0.94; }
   83% { opacity: 1; }
 }
-:root[data-theme="terminal"] .subs,
-:root[data-theme="terminal"] .help-panel {
-  background: rgba(2, 10, 4, 0.94);
-  border-color: rgba(65, 255, 124, 0.25);
-  box-shadow: 0 0 24px rgba(65, 255, 124, 0.12);
+:root:is([data-theme="terminal"], [data-theme="amber"]) .subs,
+:root:is([data-theme="terminal"], [data-theme="amber"]) .help-panel {
+  background: var(--panel);
+  border-color: rgba(var(--glow), 0.25);
+  box-shadow: 0 0 24px rgba(var(--glow), 0.12);
 }
-:root[data-theme="terminal"] .sub-item:hover { background: rgba(65, 255, 124, 0.08); }
-:root[data-theme="terminal"] .sub-item:not(.action) + .sub-item.action {
-  border-top-color: rgba(65, 255, 124, 0.25);
+:root:is([data-theme="terminal"], [data-theme="amber"]) .sub-item:hover { background: rgba(var(--glow), 0.08); }
+:root:is([data-theme="terminal"], [data-theme="amber"]) .sub-item:not(.action) + .sub-item.action {
+  border-top-color: rgba(var(--glow), 0.25);
 }
-:root[data-theme="terminal"] .station.on,
-:root[data-theme="terminal"] .station .sub { color: var(--accent); }
+/* Switching on (code entered, or tuning in): the screen blinks on, surges bright a
+   few times and settles, like the terminal powering up. themes.ts adds .booting. */
+:root.booting:is([data-theme="terminal"], [data-theme="amber"]) .app {
+  animation: term-boot 1.4s steps(1, end) both;
+}
+:root.booting:is([data-theme="terminal"], [data-theme="amber"]) .screen-fx {
+  animation: term-boot-lines 1.4s linear both;
+}
+@keyframes term-boot {
+  0% { opacity: 0; }
+  5% { opacity: 1; filter: brightness(2.4) contrast(1.3); }
+  9% { opacity: 0.12; }
+  14% { opacity: 1; filter: brightness(1.8); transform: translateY(1px); }
+  19% { opacity: 0.35; transform: none; }
+  25% { opacity: 1; filter: brightness(1.45); }
+  34% { opacity: 0.7; }
+  39% { opacity: 1; filter: brightness(1.2); transform: translateY(-1px); }
+  55% { opacity: 0.88; transform: none; }
+  60% { opacity: 1; filter: brightness(1.08); }
+  78% { opacity: 0.94; }
+  82%, 100% { opacity: 1; filter: none; }
+}
+/* Heavier scanlines while it warms up. */
+@keyframes term-boot-lines {
+  0% { background-color: rgba(var(--glow), 0.35); }
+  30% { background-color: rgba(var(--glow), 0.12); }
+  100% { background-color: transparent; }
+}
+:root:is([data-theme="terminal"], [data-theme="amber"]) .station.on,
+:root:is([data-theme="terminal"], [data-theme="amber"]) .station .sub { color: var(--accent); }
 
 /* ===== hidden theme: neon city =================================================== */
 :root[data-theme="neon"] {
@@ -466,8 +530,361 @@ html, body {
 :root[data-theme="neon"] .prompt { text-shadow: 0 0 8px rgba(252, 238, 10, 0.35); }
 :root[data-theme="neon"] .prompt.note { color: var(--neon-cyan); }
 
+/* ===== hidden theme: golden ======================================================== */
+:root[data-theme="gold"] {
+  --bg: #111012;
+  --fg: #fffbe8;
+  --dim: #8f8a6c;
+  --accent: #ffe11a;
+  --focus: #ffe11a;
+  --break: #ff9a1f;
+  --gold-ink: #0b0a08;
+  /* Slanted box used everywhere: a parallelogram leaning right. */
+  --gold-slant: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+:root[data-theme="gold"] body {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: linear-gradient(115deg, var(--bg) 0 64%, #19170f 64% 100%);
+}
+:root[data-theme="gold"] #console {
+  font-size: 1.15rem;
+  text-transform: uppercase;
+}
+:root[data-theme="gold"] .station,
+:root[data-theme="gold"] .sub-item { text-transform: uppercase; }
+:root[data-theme="gold"] #splash {
+  background: linear-gradient(115deg, var(--bg) 0 58%, var(--accent) 58% 59.5%, var(--bg) 59.5%);
+  text-transform: uppercase;
+}
+:root[data-theme="gold"] .splash-main { font-size: 1.8em; font-weight: 800; }
+
+/* The screen: an old TV set, black bezel with a yellow rim. */
+:root[data-theme="gold"] .screen {
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 5px var(--gold-ink),
+    0 0 0 8px var(--accent),
+    0 0 80px 30px rgba(0, 0, 0, 0.85);
+}
+:root[data-theme="gold"] .screen iframe {
+  filter: saturate(1.15) contrast(1.05) sepia(0.08);
+}
+/* TV lines and a warm vignette, plus faint moving static on top. */
+:root[data-theme="gold"] .screen-fx {
+  display: block;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(40, 30, 0, 0.55) 100%);
+}
+:root[data-theme="gold"] .screen-fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  animation: gold-static 0.4s steps(4) infinite;
+}
+@keyframes gold-static {
+  0% { background-position: 0 0; }
+  25% { background-position: -60px 40px; }
+  50% { background-position: 50px -70px; }
+  75% { background-position: -30px -20px; }
+}
+
+/* Current station: black text on a slanted yellow tag. */
+:root[data-theme="gold"] .station.on {
+  padding: 0 0.6em;
+  background: var(--accent);
+  color: var(--gold-ink);
+  clip-path: var(--gold-slant);
+}
+:root[data-theme="gold"] .station.on .sub { color: var(--gold-ink); }
+:root[data-theme="gold"] .status,
+:root[data-theme="gold"] .loop { color: var(--accent); }
+
+/* Drop-up: a yellow slanted card, the pick in black. */
+:root[data-theme="gold"] .subs {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  backdrop-filter: none;
+  clip-path: var(--gold-slant);
+}
+:root[data-theme="gold"] .sub-item {
+  border-radius: 0;
+  color: rgba(11, 10, 8, 0.6);
+}
+:root[data-theme="gold"] .sub-item:hover { color: var(--gold-ink); background: rgba(0, 0, 0, 0.1); }
+:root[data-theme="gold"] .sub-item.on {
+  background: var(--gold-ink);
+  color: var(--accent);
+  clip-path: var(--gold-slant);
+}
+:root[data-theme="gold"] .sub-item:not(.action) + .sub-item.action {
+  border-top-color: rgba(0, 0, 0, 0.25);
+}
+
+:root[data-theme="gold"] .help-panel {
+  border: 0;
+  border-left: 6px solid var(--accent);
+  border-radius: 0;
+  background: rgba(11, 10, 8, 0.95);
+  color: var(--fg);
+}
+:root[data-theme="gold"] .help-panel kbd {
+  padding: 0 0.35em;
+  background: var(--accent);
+  color: var(--gold-ink);
+}
+
+/* The ">" prompt and its notes: a yellow tag in the bar. */
+:root[data-theme="gold"] .prompt-bar {
+  background: var(--accent);
+  clip-path: var(--gold-slant);
+  padding: 0 18px;
+}
+:root[data-theme="gold"] .prompt,
+:root[data-theme="gold"] .prompt .key { color: var(--gold-ink); }
+:root[data-theme="gold"] .prompt .key { font-weight: 800; }
+:root[data-theme="gold"] .prompt .hint { color: rgba(11, 10, 8, 0.55); }
+
+/* ===== hidden theme: videotape ==================================================== */
+:root[data-theme="tape"] {
+  --bg: #0b0b0a;
+  --fg: #e2dfd6;
+  --dim: #6d6960;
+  --accent: #b3291d;
+  --focus: #e2dfd6;
+  --break: #c8a27c;
+  --tape-blue: #1f33c4;
+}
+:root[data-theme="tape"] body {
+  font-family: 'VT323', monospace;
+  letter-spacing: 0.06em;
+  /* Slight colour bleed on all text, like a worn tape. */
+  text-shadow: 1px 0 rgba(255, 40, 40, 0.35), -1px 0 rgba(40, 140, 255, 0.35);
+  background: radial-gradient(ellipse at 50% 40%, #1b1b19 0%, var(--bg) 70%);
+}
+:root[data-theme="tape"] #console { font-size: 1.35rem; text-transform: uppercase; }
+:root[data-theme="tape"] .station,
+:root[data-theme="tape"] .sub-item { text-transform: uppercase; }
+:root[data-theme="tape"] #splash { background: #000; font-size: 1.5rem; text-transform: uppercase; }
+:root[data-theme="tape"] .station.on { color: var(--accent); }
+:root[data-theme="tape"] .station .sub { color: var(--fg); }
+
+:root[data-theme="tape"] .screen {
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 90px 30px rgba(0, 0, 0, 0.9);
+}
+/* Washed out, soft and murky. */
+:root[data-theme="tape"] .screen iframe {
+  filter: grayscale(0.7) sepia(0.2) saturate(0.9) contrast(1.12) brightness(0.8) blur(0.6px);
+}
+/* Fog creeping in from the edges, drifting slowly, over faint scanlines. */
+:root[data-theme="tape"] .screen-fx {
+  display: block;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 35%, rgba(185, 185, 175, 0.38) 100%),
+    radial-gradient(ellipse at 30% 60%, rgba(200, 200, 190, 0.16), transparent 45%) 0 0 / 200% 200%;
+  animation: tape-fog 40s ease-in-out infinite alternate;
+}
+@keyframes tape-fog {
+  from { background-position: 0 0, 0 0, 0% 30%; }
+  to { background-position: 0 0, 0 0, 100% 70%; }
+}
+/* The tracking band: a bright, smeared strip crawling up the picture. */
+:root[data-theme="tape"] .screen-fx::before {
+  content: '';
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  height: 7%;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.13) 40%, rgba(255, 255, 255, 0.05) 60%, transparent);
+  filter: blur(1px);
+  animation: tape-track 7s linear infinite;
+}
+@keyframes tape-track {
+  0% { top: 105%; transform: translateX(0); }
+  40% { transform: translateX(-1%); }
+  41% { transform: translateX(1.5%); }
+  42% { transform: translateX(0); }
+  100% { top: -10%; }
+}
+/* Heavy grain. */
+:root[data-theme="tape"] .screen-fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.17;
+  mix-blend-mode: overlay;
+  animation: gold-static 0.3s steps(3) infinite;
+}
+/* The camcorder readout: PLAY top left, a running clock bottom right. */
+:root[data-theme="tape"] .screen-osd {
+  display: flex;
+  justify-content: space-between;
+  padding: 3.5% 4.5%;
+  font-family: 'VT323', monospace;
+  font-size: clamp(1.1rem, 2.6vw, 2rem);
+  color: #f4f4f0;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+  letter-spacing: 0.08em;
+}
+:root[data-theme="tape"] .osd-mode { opacity: 0.85; }
+:root[data-theme="tape"] .osd-stamp {
+  align-self: flex-end;
+  white-space: pre;
+  text-align: right;
+  opacity: 0.85;
+}
+/* While the tape loads (or the theme switches on): the VCR's blue screen. */
+:root[data-theme="tape"] .screen.blank .screen-osd { background: var(--tape-blue); }
+:root.booting[data-theme="tape"] .screen-osd { animation: tape-blue 1.5s steps(1, end) both; }
+/* Ends on the underlying value: blue while the tape still loads, else clear. */
+@keyframes tape-blue {
+  0%, 62% { background: var(--tape-blue); }
+  66% { background: transparent; }
+  70% { background: var(--tape-blue); }
+}
+:root[data-theme="tape"] .subs,
+:root[data-theme="tape"] .help-panel {
+  border-radius: 2px;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(8, 8, 7, 0.94);
+}
+:root[data-theme="tape"] .sub-item { border-radius: 0; }
+
+/* ===== hidden theme: backlit handheld ============================================== */
+:root[data-theme="gba"] {
+  /* Green shell. */
+  --shell: #13895a;
+  --shell-dark: #0b5c3b;
+  --shell-light: #2fb37a;
+  --box: #f8f8f8;
+  --ink: #404048;
+  --ink-shadow: #d0d0d8;
+  --frame: #2f9e6c;
+  --bg: var(--shell-dark);
+  --fg: #f2fff8;
+  --dim: #a3dcbf;
+  --accent: #ffffff;
+  --focus: #a8f0c8;
+  --break: #ffd47e;
+}
+:root[data-theme="gba"] body {
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  background: radial-gradient(ellipse at 50% 25%, var(--shell-light) 0%, var(--shell) 45%, var(--shell-dark) 100%);
+}
+/* Text on the shell gets the hard drop shadow of handheld-era games. */
+:root[data-theme="gba"] #console {
+  /* Extra room above: the bezel is drawn ~18px outside the screen. */
+  padding-top: 32px;
+  font-size: 1.15rem;
+  text-shadow: 2px 2px 0 rgba(0, 20, 10, 0.35);
+}
+:root[data-theme="gba"] .status,
+:root[data-theme="gba"] .loop { color: var(--accent); }
+:root[data-theme="gba"] .station { color: var(--dim); }
+/* Current station: a little white tag. */
+:root[data-theme="gba"] .station.on {
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--box);
+  color: var(--ink);
+  text-shadow: 1px 1px 0 var(--ink-shadow);
+  box-shadow: 0 0 0 2px var(--frame);
+}
+:root[data-theme="gba"] .station.on .sub { color: var(--ink); }
+
+/* The screen: glossy black bezel set into the shell, white while it boots. */
+:root[data-theme="gba"] .screen {
+  border-radius: 12px;
+  background: var(--box);
+  box-shadow:
+    0 0 0 14px #141419,
+    0 0 0 16px #09090c,
+    0 0 0 18px var(--shell-light),
+    0 22px 50px rgba(0, 20, 10, 0.5);
+}
+/* Backlit colour: a touch more vivid than the original. */
+:root[data-theme="gba"] .screen iframe {
+  filter: saturate(1.2) contrast(1.06) brightness(1.03);
+}
+/* Faint LCD pixel grid and a glare across the glass. */
+:root[data-theme="gba"] .screen-fx {
+  display: block;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 38%),
+    repeating-linear-gradient(to right, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px);
+}
+
+/* Menus, the controls list and the prompt: white text boxes with a blue frame. */
+:root[data-theme="gba"] .subs,
+:root[data-theme="gba"] .help-panel,
+:root[data-theme="gba"] .prompt-bar {
+  border: 3px solid var(--frame);
+  border-radius: 8px;
+  background: var(--box);
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 2px var(--box), inset 0 0 0 4px #bfe6d2, 0 8px 24px rgba(0, 20, 10, 0.35);
+  color: var(--ink);
+  text-shadow: 1px 1px 0 var(--ink-shadow);
+}
+:root[data-theme="gba"] .subs { padding: 10px 8px; }
+:root[data-theme="gba"] .sub-item { color: #88a096; border-radius: 0; }
+:root[data-theme="gba"] .sub-item.on,
+:root[data-theme="gba"] .sub-item:hover { color: var(--ink); background: none; }
+:root[data-theme="gba"] .sub-item:not(.action) + .sub-item.action { border-top-color: #d2ece0; }
+:root[data-theme="gba"] .sub-item.action.on::after { background: var(--frame); }
+/* Solid triangle cursor instead of the ▸ character. */
+:root[data-theme="gba"] .sub-item .mark { width: 12px; }
+:root[data-theme="gba"] .sub-item .mark:not(:empty) { font-size: 0; }
+:root[data-theme="gba"] .sub-item .mark:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  border-left: 7px solid var(--ink);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+:root[data-theme="gba"] .help-panel kbd {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #dcf3e7;
+  color: var(--ink);
+}
+:root[data-theme="gba"] .prompt-bar { padding: 2px 14px; }
+:root[data-theme="gba"] .prompt,
+:root[data-theme="gba"] .prompt .key { color: var(--ink); }
+:root[data-theme="gba"] .prompt .hint { color: #88a096; }
+/* Messages end with a blinking "more" arrow. */
+:root[data-theme="gba"] .prompt.note::after {
+  content: '';
+  display: inline-block;
+  margin-left: 10px;
+  border-top: 7px solid var(--frame);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  vertical-align: middle;
+  animation: blink 0.8s steps(1) infinite;
+}
+:root[data-theme="gba"] #splash {
+  background: var(--box);
+  color: var(--ink);
+  text-shadow: 1px 1px 0 var(--ink-shadow);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .screen-fx, .screen-fx::after, .caret { animation: none !important; }
+  .screen-fx, .screen-fx::before, .screen-fx::after, .screen-osd, .caret, .app { animation: none !important; }
 }
 
 @media (max-width: 600px) {

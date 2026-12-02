@@ -4,8 +4,9 @@ import { Pomodoro, formatTime } from './core/pomodoro';
 import { Player, type PlayerStatus } from './player';
 import { chime, unlockAudio } from './chime';
 import { applyFont, nextFont } from './fonts';
-import { applyTheme, matchCode } from './themes';
+import { applyTheme, bootFlicker, matchCode } from './themes';
 import { parseYouTube } from './core/youtube';
+import { hasSfx, playSfx, playSfxSequence, preloadSfx, setSfxMuted } from './sfx';
 import * as custom from './custom';
 import { Console, type ViewState } from './ui';
 
@@ -40,6 +41,7 @@ async function boot(): Promise<void> {
 
   let font = applyFont(store.get('font') ?? 'mono');
   applyTheme(store.get('theme'));
+  preloadSfx();
 
   // The user's own station (saved in this browser) always sits last on the dial.
   const mine = custom.loadCustom();
@@ -106,6 +108,19 @@ async function boot(): Promise<void> {
     render();
   };
 
+  // Hiding the video (black screen) while a theme tunes in. See .screen.blank in styles.css.
+  let blanked = false;
+  let unblankOnPlay = false;
+  let blankTimer: ReturnType<typeof setTimeout> | undefined;
+  const blankScreen = (on: boolean) => {
+    blanked = on;
+    unblankOnPlay = false;
+    clearTimeout(blankTimer);
+    // Never stay black for long if the video doesn't start (offline, blocked).
+    if (on) blankTimer = setTimeout(() => blankScreen(false), 12_000);
+    document.querySelector('.screen')?.classList.toggle('blank', on);
+  };
+
   const player = new Player(screen, {
     onEnded: () => {
       if (loop) player.restart();
@@ -120,6 +135,8 @@ async function boot(): Promise<void> {
       clearTimeout(stallTimer);
       // A source stuck "tuning" (offline live stream, slow network) gets skipped.
       if (s === 'tuning') stallTimer = setTimeout(() => tune(), STALL_MS);
+      // A little after the new video starts, so its first real frames are showing.
+      if (s === 'playing' && unblankOnPlay) setTimeout(() => blankScreen(false), 250);
       render();
     },
   });
@@ -132,6 +149,19 @@ async function boot(): Promise<void> {
   let dim = DIM_LEVELS.includes(Number(store.get('dim'))) ? Number(store.get('dim')) : 0;
   const applyDim = () => { dimLayer.style.opacity = String(dim / 100); };
   applyDim();
+
+  // Camcorder-style clock in the on-screen readout (only drawn by themes that show it).
+  const stamp = document.querySelector<HTMLElement>('.osd-stamp');
+  const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  setInterval(() => {
+    if (!stamp || getComputedStyle(stamp).display === 'none') return;
+    const d = new Date();
+    const h = d.getHours();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    stamp.textContent =
+      `${h < 12 ? 'AM' : 'PM'} ${h % 12 || 12}:${pad(d.getMinutes())}:${pad(d.getSeconds())}\n` +
+      `${MONTHS[d.getMonth()]}. ${d.getDate()} ${d.getFullYear()}`;
+  }, 1000);
 
   const view = (): ViewState => ({
     stations: radio.stations,
@@ -222,6 +252,7 @@ async function boot(): Promise<void> {
    */
   function jumpTo(target: { station: string; sub?: string; song?: string }): void {
     clearTimeout(tuneTimer);
+    if (blanked) unblankOnPlay = true; // the next "playing" is the new video
     saveSpot(); // remember where the old station was
     radio.setStation(target.station);
     if (target.sub) radio.setSub(target.sub);
@@ -245,6 +276,8 @@ async function boot(): Promise<void> {
   }, 5000);
 
   let ready: Promise<void> | null = null;
+  /** Until when a theme's load-in sound is playing (performance.now() ms). */
+  let introUntil = 0;
 
   // Station/substation changes wait a moment before loading, so quickly passing
   // over a station on the way to another one doesn't load it.
@@ -293,6 +326,11 @@ async function boot(): Promise<void> {
   const ui = new Console(strip, splash, {
     start: () => {
       unlockAudio();
+      // (Not again if a theme's load-in sound just played for its code.)
+      if (performance.now() > introUntil + 300) {
+        playSfx('start');
+        bootFlicker();
+      }
       ready ??= player.init(player.getVolume()).then(() => {
         if (pendingJump) jumpTo(pendingJump);
         else resumeOrTune();
@@ -321,6 +359,7 @@ async function boot(): Promise<void> {
     },
     mute: () => {
       player.toggleMute();
+      setSfxMuted(player.isMuted());
       render();
     },
     dim: () => {
@@ -354,13 +393,33 @@ async function boot(): Promise<void> {
       const active = document.documentElement.dataset.theme === theme.id;
       applyTheme(active ? null : theme.id);
       store.set('theme', active ? '' : theme.id);
-      // Turning a theme on can also tune the radio to its station/song.
-      if (!active && theme.tuneTo) {
-        const target = theme.tuneTo;
-        if (ready) void ready.then(() => jumpTo(target));
-        else pendingJump = target;
+      if (active) {
+        playSfx('off', theme.id);
+        return { message: theme.off, waitMs: 0 };
       }
-      return active ? theme.off : theme.on;
+      bootFlicker();
+      // Turning on: the code sound, then the theme's load-in sound if it has one.
+      // The radio waits for them (paused meanwhile) so they're heard properly.
+      let waitMs = 0;
+      if (hasSfx('start', theme.id)) {
+        waitMs = await playSfxSequence(['on', 'start'], theme.id);
+        if (waitMs > 0 && status === 'playing') player.pause();
+        introUntil = performance.now() + waitMs;
+      } else {
+        playSfx('on', theme.id);
+      }
+      // Turning a theme on can also tune the radio to its station/song.
+      if (theme.tuneTo) {
+        const target = theme.tuneTo;
+        // Black screen until the theme's video is playing: no frozen frame from the
+        // old video, no thumbnail while the new one loads.
+        blankScreen(true);
+        if (ready) setTimeout(() => void ready!.then(() => jumpTo(target)), waitMs);
+        else pendingJump = target;
+      } else if (waitMs > 0 && ready) {
+        setTimeout(() => player.togglePause(), waitMs); // resume what was playing
+      }
+      return { message: theme.on, waitMs };
     },
     fullscreen: () => {
       if (document.fullscreenElement) void document.exitFullscreen();
@@ -449,6 +508,11 @@ async function boot(): Promise<void> {
 
   pomodoro.onTick(render);
   pomodoro.onPhase((phase, from) => {
+    // A theme with its own timer sound plays that instead of the chime.
+    if (hasSfx('pomodoro') && (phase === 'break' || from === 'break')) {
+      playSfx('pomodoro');
+      return;
+    }
     if (phase === 'break') chime('break');
     if (phase === 'focus' && from === 'break') chime('focus');
   });

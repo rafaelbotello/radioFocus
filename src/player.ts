@@ -161,6 +161,10 @@ export class Player {
     }
   }
 
+  pause(): void {
+    this.yt?.pauseVideo();
+  }
+
   togglePause(): void {
     if (!this.yt) return;
     if (this.yt.getPlayerState() === STATE.PLAYING) this.yt.pauseVideo();

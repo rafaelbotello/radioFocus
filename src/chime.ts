@@ -8,6 +8,12 @@ export function unlockAudio(): void {
   if (ctx.state === 'suspended') void ctx.resume();
 }
 
+/** The shared AudioContext (created on first use). */
+export function audioContext(): AudioContext {
+  ctx ??= new AudioContext();
+  return ctx;
+}
+
 export function chime(kind: 'focus' | 'break'): void {
   unlockAudio();
   const ac = ctx!;

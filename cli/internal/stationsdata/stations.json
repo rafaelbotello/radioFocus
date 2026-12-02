@@ -1,0 +1,632 @@
+[
+  {
+    "id": "ambience",
+    "name": "ambience",
+    "substations": [
+      {
+        "id": "general",
+        "name": "general",
+        "sources": [
+          {
+            "type": "video",
+            "id": "3sL0omwElxw"
+          },
+          {
+            "type": "video",
+            "id": "zzr3MvwbAAw"
+          },
+          {
+            "type": "video",
+            "id": "cuPPcx9KRVw"
+          },
+          {
+            "type": "video",
+            "id": "FU3ow3wS3PE"
+          },
+          {
+            "type": "video",
+            "id": "mPZkdNFkNps"
+          },
+          {
+            "type": "video",
+            "id": "yIQd2Ya0Ziw"
+          },
+          {
+            "type": "video",
+            "id": "q76bMs-NwRk"
+          }
+        ]
+      },
+      {
+        "id": "japan",
+        "name": "japan",
+        "sources": [
+          {
+            "type": "video",
+            "id": "pU39ndiQ3Sg"
+          },
+          {
+            "type": "video",
+            "id": "cwnKBK1r9rk"
+          },
+          {
+            "type": "video",
+            "id": "PTvhtkB2Bg0"
+          },
+          {
+            "type": "video",
+            "id": "Dw8kd4Ga6HA"
+          },
+          {
+            "type": "video",
+            "id": "C7LqONpf2Js"
+          },
+          {
+            "type": "video",
+            "id": "KDVkc4ws5ig"
+          },
+          {
+            "type": "video",
+            "id": "BLXLQUJBO6k"
+          },
+          {
+            "type": "video",
+            "id": "ICVrcu77AzA"
+          }
+        ]
+      },
+      {
+        "id": "japan-live",
+        "name": "japan live",
+        "sources": [
+          {
+            "type": "live",
+            "id": "_k-5U7IeK8g"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "music",
+    "name": "music",
+    "substations": [
+      {
+        "id": "general",
+        "name": "general",
+        "sources": [
+          {
+            "type": "video",
+            "id": "5MbeZJcI-wM"
+          },
+          {
+            "type": "video",
+            "id": "zXHS92Nirfo"
+          },
+          {
+            "type": "video",
+            "id": "rThoOgLws_c"
+          },
+          {
+            "type": "video",
+            "id": "FGOEMvymSIE"
+          },
+          {
+            "type": "video",
+            "id": "T2fMc6wAGiQ"
+          },
+          {
+            "type": "video",
+            "id": "Qvi6NfRX4js"
+          }
+        ]
+      },
+      {
+        "id": "jazz",
+        "name": "jazz",
+        "sources": [
+          {
+            "type": "video",
+            "id": "ldzbvjLbz3Y"
+          }
+        ]
+      },
+      {
+        "id": "film",
+        "name": "film",
+        "sources": [
+          {
+            "type": "video",
+            "id": "wieHtPb5ZdY"
+          },
+          {
+            "type": "video",
+            "id": "qI_0YhOATw4"
+          },
+          {
+            "type": "video",
+            "id": "DzY--LsW17Q"
+          }
+        ]
+      },
+      {
+        "id": "classical",
+        "name": "classical",
+        "sources": [
+          {
+            "type": "video",
+            "id": "o_Go1ah3Vds"
+          },
+          {
+            "type": "video",
+            "id": "mdJU5ogrPMY"
+          },
+          {
+            "type": "video",
+            "id": "iENCQO_YyNk"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gaming",
+    "name": "gaming",
+    "substations": [
+      {
+        "id": "zelda",
+        "name": "zelda",
+        "sources": [
+          {
+            "type": "video",
+            "id": "KwLPmAxROrY"
+          },
+          {
+            "type": "video",
+            "id": "sWtEYPva4A0"
+          },
+          {
+            "type": "video",
+            "id": "MTrZXHaXPrU"
+          },
+          {
+            "type": "video",
+            "id": "1WiuxWRaQpY"
+          },
+          {
+            "type": "video",
+            "id": "Fv8MYh_vPAM"
+          },
+          {
+            "type": "video",
+            "id": "WARKfJbJoCs"
+          },
+          {
+            "type": "video",
+            "id": "p7DVatZamOY"
+          },
+          {
+            "type": "video",
+            "id": "pGgT2Tfq6Nw"
+          },
+          {
+            "type": "video",
+            "id": "bPA-CQ33aB0"
+          }
+        ]
+      },
+      {
+        "id": "animal-crossing",
+        "name": "animal crossing",
+        "sources": [
+          {
+            "type": "video",
+            "id": "VPFxZw5qUwE"
+          },
+          {
+            "type": "video",
+            "id": "1wOAhRAqb40"
+          },
+          {
+            "type": "video",
+            "id": "kpdPsCCWVEs"
+          },
+          {
+            "type": "video",
+            "id": "LfrXj2UmEZ4"
+          },
+          {
+            "type": "video",
+            "id": "BL3836Eaowk"
+          },
+          {
+            "type": "video",
+            "id": "ZFjhlnDyf74"
+          },
+          {
+            "type": "video",
+            "id": "lK0PzE8sQI8"
+          }
+        ]
+      },
+      {
+        "id": "minecraft",
+        "name": "minecraft",
+        "sources": [
+          {
+            "type": "video",
+            "id": "FqnAV6tkwzA"
+          },
+          {
+            "type": "video",
+            "id": "RnnctM5Rf9I"
+          },
+          {
+            "type": "video",
+            "id": "hJLgLTpI9U8"
+          },
+          {
+            "type": "video",
+            "id": "9Y0TZkTjbc8"
+          },
+          {
+            "type": "video",
+            "id": "n0vvGQL6PpI"
+          },
+          {
+            "type": "video",
+            "id": "xLo-BrCh7JQ"
+          },
+          {
+            "type": "video",
+            "id": "67u7WOdsZ-s"
+          },
+          {
+            "type": "video",
+            "id": "ESb3ad-1lJE"
+          }
+        ]
+      },
+      {
+        "id": "persona",
+        "name": "persona",
+        "sources": [
+          {
+            "type": "video",
+            "id": "tvDyyiivXuQ"
+          },
+          {
+            "type": "video",
+            "id": "9oTi65VUchU"
+          },
+          {
+            "type": "video",
+            "id": "Osk6gX6R_bA"
+          },
+          {
+            "type": "video",
+            "id": "MF8RFD7tk48"
+          },
+          {
+            "type": "video",
+            "id": "1MKXEnSNEe0"
+          }
+        ]
+      },
+      {
+        "id": "pokemon",
+        "name": "pokemon",
+        "sources": [
+          {
+            "type": "video",
+            "id": "-bE0BfKKCfg"
+          },
+          {
+            "type": "video",
+            "id": "utE8idnJ-NI"
+          },
+          {
+            "type": "video",
+            "id": "7ju-BH9gAeo"
+          },
+          {
+            "type": "video",
+            "id": "YMEblRM4pGc"
+          },
+          {
+            "type": "video",
+            "id": "YaZW_aA3qLo"
+          },
+          {
+            "type": "video",
+            "id": "tzb2nGOwXpI"
+          },
+          {
+            "type": "video",
+            "id": "W5EVnDMfjj4"
+          },
+          {
+            "type": "video",
+            "id": "LsO_Zprc1WY"
+          }
+        ]
+      },
+      {
+        "id": "mario",
+        "name": "mario",
+        "sources": [
+          {
+            "type": "video",
+            "id": "k-tC0ypxxKU"
+          },
+          {
+            "type": "video",
+            "id": "GdRTIcyf71M"
+          },
+          {
+            "type": "video",
+            "id": "owde3x_n2Lw"
+          },
+          {
+            "type": "video",
+            "id": "kGx_Gf8bL_g"
+          },
+          {
+            "type": "video",
+            "id": "tbR5lT2fcoo"
+          },
+          {
+            "type": "video",
+            "id": "CxBu53XYc4k"
+          },
+          {
+            "type": "video",
+            "id": "MMxqosNdr1o"
+          },
+          {
+            "type": "video",
+            "id": "dtX7tZsFx1s"
+          },
+          {
+            "type": "video",
+            "id": "Pu_Djtd7eLc"
+          },
+          {
+            "type": "video",
+            "id": "nLCtT9WsyIk"
+          }
+        ]
+      },
+      {
+        "id": "fallout",
+        "name": "fallout",
+        "sources": [
+          {
+            "type": "video",
+            "id": "FHF6q1mBiFs"
+          },
+          {
+            "type": "video",
+            "id": "D02hHtnNc5A"
+          },
+          {
+            "type": "video",
+            "id": "LxM7soNJC1A"
+          }
+        ]
+      },
+      {
+        "id": "fortnite",
+        "name": "fortnite",
+        "sources": [
+          {
+            "type": "video",
+            "id": "59YXXEaJg0o"
+          },
+          {
+            "type": "video",
+            "id": "f61Q4tGLeCQ"
+          },
+          {
+            "type": "video",
+            "id": "X3wDXdqK-Bg"
+          },
+          {
+            "type": "video",
+            "id": "fybRyE7mJdc"
+          }
+        ]
+      },
+      {
+        "id": "general",
+        "name": "general",
+        "sources": [
+          {
+            "type": "video",
+            "id": "nNOr4QwU32U"
+          },
+          {
+            "type": "video",
+            "id": "K6rcvphWLXI"
+          },
+          {
+            "type": "video",
+            "id": "eQvTZVpBvD8"
+          },
+          {
+            "type": "video",
+            "id": "SWXL3uhPv4M"
+          },
+          {
+            "type": "video",
+            "id": "Pn61zKFkf2A"
+          },
+          {
+            "type": "video",
+            "id": "9OcWo5WKVos"
+          },
+          {
+            "type": "video",
+            "id": "rZjBLC8e2Es"
+          },
+          {
+            "type": "video",
+            "id": "JJis0sld2cM"
+          },
+          {
+            "type": "video",
+            "id": "ZIHq06bGHlQ"
+          },
+          {
+            "type": "video",
+            "id": "JyB5hRRCPNc"
+          },
+          {
+            "type": "video",
+            "id": "wpAdzrCZgus"
+          },
+          {
+            "type": "video",
+            "id": "cP4DR1eNTpc"
+          },
+          {
+            "type": "video",
+            "id": "8IGD_KAz1rU"
+          },
+          {
+            "type": "video",
+            "id": "f5zwysTRVdo"
+          },
+          {
+            "type": "video",
+            "id": "NyQCiqfkTA8"
+          },
+          {
+            "type": "video",
+            "id": "j4d4LRHkm3M"
+          },
+          {
+            "type": "video",
+            "id": "tIsiYbJLwIg"
+          },
+          {
+            "type": "video",
+            "id": "VEpKIWrX6UI"
+          },
+          {
+            "type": "video",
+            "id": "BZ5jSfh0Eik"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "anime",
+    "name": "anime",
+    "sources": [
+      {
+        "type": "video",
+        "id": "dIbeazAlxM4"
+      },
+      {
+        "type": "video",
+        "id": "_sbAtt4w6ZU"
+      },
+      {
+        "type": "video",
+        "id": "H5ohDQ-umHM"
+      },
+      {
+        "type": "video",
+        "id": "fX7k3W-2BMM"
+      },
+      {
+        "type": "video",
+        "id": "6upyfnh_1l4"
+      },
+      {
+        "type": "video",
+        "id": "etbtS0rTvZg"
+      },
+      {
+        "type": "video",
+        "id": "CeItO4-ARfk"
+      },
+      {
+        "type": "video",
+        "id": "eCYSUmzqzw4"
+      },
+      {
+        "type": "video",
+        "id": "7_-ePcoRgHs"
+      },
+      {
+        "type": "video",
+        "id": "cSR74fexn5Q"
+      },
+      {
+        "type": "video",
+        "id": "PqzRuDfy6iY"
+      },
+      {
+        "type": "video",
+        "id": "AZals4U6Z_I"
+      },
+      {
+        "type": "video",
+        "id": "D-ya6U-pbWo"
+      },
+      {
+        "type": "video",
+        "id": "xmLszyYZdiw"
+      }
+    ]
+  },
+  {
+    "id": "lofi",
+    "name": "lofi",
+    "sources": [
+      {
+        "type": "video",
+        "id": "9CE6-2DwPK4"
+      },
+      {
+        "type": "video",
+        "id": "_jH2oTNRe7g"
+      },
+      {
+        "type": "live",
+        "id": "rFZHOHl-L8A"
+      },
+      {
+        "type": "video",
+        "id": "gniQdOSy2_I"
+      },
+      {
+        "type": "video",
+        "id": "FiXvN3mHyCM"
+      },
+      {
+        "type": "video",
+        "id": "617L_MOB37k"
+      },
+      {
+        "type": "video",
+        "id": "AZals4U6Z_I"
+      },
+      {
+        "type": "video",
+        "id": "tQvNJDUhzBQ"
+      },
+      {
+        "type": "video",
+        "id": "5wRWniH7rt8"
+      },
+      {
+        "type": "video",
+        "id": "e94hCLHEEsk"
+      }
+    ]
+  }
+]

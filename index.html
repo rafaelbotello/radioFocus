@@ -15,6 +15,8 @@
         <div id="player"></div>
         <!-- Visual-only layer over the video, used by some themes (scanlines etc.). -->
         <div class="screen-fx" aria-hidden="true"></div>
+        <!-- On-screen readout drawn over the video by some themes (main.ts fills the stamp). -->
+        <div class="screen-osd" aria-hidden="true"><span class="osd-mode">PLAY &#9654;</span><span class="osd-stamp"></span></div>
         <!-- Dimmer ("d" key): a black layer whose opacity is the dim level. -->
         <div class="screen-dim" aria-hidden="true"></div>
         <button id="splash" type="button">
